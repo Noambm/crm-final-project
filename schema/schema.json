@@ -1,0 +1,306 @@
+{
+  "base": "AI-ERP (Airtable)",
+  "note": "Created automatically by WF0. Add a 'Created' field of type 'Created time' to Invoices and Leads manually. Relationships are text foreign keys (CUST-0001).",
+  "tables": [
+    {
+      "name": "Customers",
+      "description": "לקוחות",
+      "fields": [
+        {
+          "name": "CustomerId",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Name",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Email",
+          "type": "email"
+        },
+        {
+          "name": "Phone",
+          "type": "phoneNumber"
+        },
+        {
+          "name": "City",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Status",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Notes",
+          "type": "multilineText"
+        },
+        {
+          "name": "TelegramId",
+          "type": "singleLineText"
+        }
+      ]
+    },
+    {
+      "name": "Leads",
+      "description": "לידים",
+      "fields": [
+        {
+          "name": "Name",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Email",
+          "type": "email"
+        },
+        {
+          "name": "Company",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Phone",
+          "type": "phoneNumber"
+        },
+        {
+          "name": "Status",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Source",
+          "type": "singleLineText"
+        },
+        {
+          "name": "LastContacted",
+          "type": "date"
+        },
+        {
+          "name": "Notes",
+          "type": "multilineText"
+        },
+        {
+          "name": "Created",
+          "type": "createdTime (manual)"
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "description": "מוצרים",
+      "fields": [
+        {
+          "name": "Name",
+          "type": "singleLineText"
+        },
+        {
+          "name": "SKU",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Category",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Price",
+          "type": "currency"
+        },
+        {
+          "name": "Description",
+          "type": "multilineText"
+        },
+        {
+          "name": "Stock",
+          "type": "number"
+        },
+        {
+          "name": "InStock",
+          "type": "checkbox"
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "description": "הזמנות",
+      "fields": [
+        {
+          "name": "OrderId",
+          "type": "singleLineText"
+        },
+        {
+          "name": "CustomerId",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Product",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Quantity",
+          "type": "number"
+        },
+        {
+          "name": "Total",
+          "type": "currency"
+        },
+        {
+          "name": "Status",
+          "type": "singleLineText"
+        },
+        {
+          "name": "OrderDate",
+          "type": "date"
+        },
+        {
+          "name": "Channel",
+          "type": "singleLineText"
+        }
+      ]
+    },
+    {
+      "name": "Invoices",
+      "description": "חשבוניות / חשבוניות מס / קבלות",
+      "fields": [
+        {
+          "name": "InvoiceNumber",
+          "type": "singleLineText"
+        },
+        {
+          "name": "DocType",
+          "type": "singleLineText"
+        },
+        {
+          "name": "CustomerId",
+          "type": "singleLineText"
+        },
+        {
+          "name": "CustomerName",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Description",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Amount",
+          "type": "currency"
+        },
+        {
+          "name": "VatRate",
+          "type": "number"
+        },
+        {
+          "name": "VatAmount",
+          "type": "currency"
+        },
+        {
+          "name": "Total",
+          "type": "currency"
+        },
+        {
+          "name": "Status",
+          "type": "singleLineText"
+        },
+        {
+          "name": "ValidationError",
+          "type": "multilineText"
+        },
+        {
+          "name": "PdfUrl",
+          "type": "url"
+        },
+        {
+          "name": "IssueDate",
+          "type": "date"
+        },
+        {
+          "name": "Created",
+          "type": "createdTime (manual)"
+        }
+      ]
+    },
+    {
+      "name": "Tasks",
+      "description": "משימות",
+      "fields": [
+        {
+          "name": "Title",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Description",
+          "type": "multilineText"
+        },
+        {
+          "name": "Status",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Priority",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Assignee",
+          "type": "singleLineText"
+        },
+        {
+          "name": "DueDate",
+          "type": "date"
+        }
+      ]
+    },
+    {
+      "name": "Suppliers",
+      "description": "ספקים",
+      "fields": [
+        {
+          "name": "SupplierId",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Name",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Email",
+          "type": "email"
+        },
+        {
+          "name": "Phone",
+          "type": "phoneNumber"
+        },
+        {
+          "name": "Category",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Notes",
+          "type": "multilineText"
+        }
+      ]
+    },
+    {
+      "name": "ErrorLog",
+      "description": "יומן שגיאות",
+      "fields": [
+        {
+          "name": "Workflow",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Node",
+          "type": "singleLineText"
+        },
+        {
+          "name": "Message",
+          "type": "multilineText"
+        },
+        {
+          "name": "ExecutionUrl",
+          "type": "url"
+        },
+        {
+          "name": "Mode",
+          "type": "singleLineText"
+        }
+      ]
+    }
+  ]
+}
