@@ -22,6 +22,14 @@ const AGENTS = [
   }
 ];
 
+const STORE_FLOW = [
+  ['cart', 'קנייה בחנות', 'הרשמה, סל וקופה – בלי פרטי אשראי'],
+  ['customers', 'לקוח + הזמנה', 'WF12 שומר ב-Airtable ומעדכן מלאי'],
+  ['invoices', 'חשבונית מס', 'WF1 → WF8 מפיקים PDF בדרייב'],
+  ['leads', 'ליד לאיש מכירות', 'WF3 קולט · WF4a שולח מייל המשך'],
+  ['telegram', 'התראה למנהל', 'טלגרם + משימת מעקב ב-Tasks']
+];
+
 const WORKFLOWS = [
   ['0', 'הקמת טבלאות Airtable', 'ידני', 'יוצר את 8 הטבלאות דרך Meta API'],
   ['1', 'אימות מסמכי מס', 'רשומה חדשה', 'מע״מ 18% / 17%, מספור רץ INV·TAX·REC'],
@@ -35,6 +43,7 @@ const WORKFLOWS = [
   ['9', 'בוט המנהל', 'טלגרם #1', 'בדיקת בעלים לפי Chat ID'],
   ['10', 'מוח סוכן המנהל', 'sub-workflow', '8 כלים: Airtable, מחשבון, RAG'],
   ['11', 'בוט המכירות', 'טלגרם #3', 'ממליץ, מתמחר וסוגר הזמנה + חשבונית'],
+  ['12', 'API לחנות המקוונת', 'Webhook', 'קטלוג · הרשמה · קנייה → ליד · הזמנות שלי'],
   ['13', 'API לאפליקציה', 'Webhook', 'list · create · update · delete · chat'],
   ['99', 'מטפל שגיאות', 'Error Trigger', 'מייל לבעלים + יומן ErrorLog']
 ];
@@ -68,6 +77,7 @@ export default function Landing() {
           <a href="#agents" onClick={scrollTo('agents')}>סוכנים</a>
           <a href="#workflows" onClick={scrollTo('workflows')}>אוטומציות</a>
           <a href="#arch" onClick={scrollTo('arch')}>ארכיטקטורה</a>
+          <a href="#/shop">החנות</a>
           <a href={REPO} target="_blank" rel="noreferrer" className="gh"><Icon name="github" /> GitHub</a>
         </div>
         <a className="btn primary" href="#/app/dashboard">כניסה ל-CRM</a>
@@ -79,13 +89,13 @@ export default function Landing() {
           <div className="hero-copy">
             <span className="eyebrow"><Icon name="sparkles" size={15} /> פרויקט גמר · הטמעת בינה מלאכותית</span>
             <h1>ה-CRM שממשיך לעבוד <span className="grad">גם כשאתה לא</span></h1>
-            <p>מערכת ERP חכמה לעסק אלקטרוניקה ישראלי: שלושה סוכני AI, 14 אוטומציות ב-n8n, RAG בעברית וחוקי מע״מ ישראליים – עם ממשק ניהול בסגנון monday.</p>
+            <p>מערכת ERP חכמה לעסק אלקטרוניקה ישראלי: שלושה סוכני AI, 15 אוטומציות ב-n8n, חנות מקוונת, RAG בעברית וחוקי מע״מ ישראליים – עם ממשק ניהול בסגנון monday.</p>
             <div className="hero-cta">
               <a className="btn primary lg" href="#/app/dashboard">לפתוח את ה-CRM <Icon name="back" size={18} /></a>
-              <a className="btn glass lg" href={REPO} target="_blank" rel="noreferrer"><Icon name="github" size={18} /> קוד ב-GitHub</a>
+              <a className="btn glass lg" href="#/shop"><Icon name="cart" size={18} /> לחנות המקוונת</a>
             </div>
             <dl className="stats">
-              <div><dt>14</dt><dd>אוטומציות n8n</dd></div>
+              <div><dt>15</dt><dd>אוטומציות n8n</dd></div>
               <div><dt>3</dt><dd>סוכני AI</dd></div>
               <div><dt>8</dt><dd>טבלאות Airtable</dd></div>
               <div><dt>18%</dt><dd>מע״מ אוטומטי</dd></div>
@@ -117,8 +127,18 @@ export default function Landing() {
         </ol>
       </section>
 
+      <section className="sec" id="store">
+        <div className="sec-head"><span className="kicker">חנות מקוונת</span><h2>כל קנייה בחנות הופכת לליד לאיש המכירות</h2><p>הלקוח נרשם וקונה, ו-n8n עושה את כל השאר: לקוח, הזמנה, חשבונית מס, ליד, משימת מעקב והתראה למנהל.</p></div>
+        <ol className="journey">
+          {STORE_FLOW.map(([icon, t, d], i) => (
+            <li key={t} style={{ '--i': i }}><span className="j-icon"><Icon name={icon} size={22} /></span><b>{t}</b><span>{d}</span></li>
+          ))}
+        </ol>
+        <div className="store-cta"><a className="btn primary lg" href="#/shop"><Icon name="cart" size={18} /> לנסות את החנות</a></div>
+      </section>
+
       <section className="sec" id="workflows">
-        <div className="sec-head"><span className="kicker">n8n</span><h2>14 אוטומציות שמריצות את העסק</h2><p>כל workflow מתחיל בפתק שמסביר מה הוא עושה, וכולם מחוברים למטפל שגיאות אחד.</p></div>
+        <div className="sec-head"><span className="kicker">n8n</span><h2>15 אוטומציות שמריצות את העסק</h2><p>כל workflow מתחיל בפתק שמסביר מה הוא עושה, וכולם מחוברים למטפל שגיאות אחד.</p></div>
         <div className="wf-grid">
           {WORKFLOWS.map(([n, t, trig, d]) => (
             <article key={n} className="wf"><span className="wf-n">WF{n}</span><h4>{t}</h4><p>{d}</p><span className="wf-trig"><Icon name="zap" size={13} /> {trig}</span></article>
@@ -131,7 +151,7 @@ export default function Landing() {
         <div className="arch">
           <div className="arch-col">
             <Node icon="telegram" t="בוט מנהל" d="טלגרם #1" /><Node icon="telegram" t="בוט שירות" d="טלגרם #2" /><Node icon="telegram" t="בוט מכירות" d="טלגרם #3" />
-            <Node icon="mail" t="Gmail" d="תשובות לידים" /><Node icon="dashboard" t="אפליקציית CRM" d="Webhook WF13" />
+            <Node icon="mail" t="Gmail" d="תשובות לידים" /><Node icon="cart" t="חנות מקוונת" d="Webhook WF12" /><Node icon="dashboard" t="אפליקציית CRM" d="Webhook WF13" />
           </div>
           <div className="arch-core">
             <div className="core-ring"><Icon name="workflow" size={34} /><b>n8n</b><span>Oracle Cloud · ירושלים</span></div>

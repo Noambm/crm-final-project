@@ -14,7 +14,8 @@
   - **סוכן מנהל** – לבעלים בלבד (טלגרם #1 + צ'אט באפליקציה): הכנסות, חשבוניות פתוחות, לידים, יצירת משימות ומסמכי מס.
   - **סוכן שירות לקוחות** – טלגרם #2, אחרי קנייה: מזהה את הלקוח לפי הטלגרם ורואה את כל היסטוריית ההזמנות והחשבוניות שלו + RAG על המדיניות.
   - **סוכן מכירות** – טלגרם #3: עונה על שאלות לפני קנייה, ממליץ, מושך מחיר ומלאי מדויקים, וסוגר הזמנה + חשבונית מס. בנוסף כותב ושולח מיילים קרים ללידים (WF4a) ובודק תשובות (WF4b).
-- **14 workflows ב-n8n** – אימות מסמכי מס, קליטת לידים, מכירות, RAG, הפקת PDF לדרייב, API לאפליקציה, וטיפול בשגיאות.
+- **חנות מקוונת** (`#/shop`) – לקוח נרשם, מוסיף לסל ומזמין. כל רכישה עוברת ל-n8n (WF12) ויוצרת לקוח, הזמנה, חשבונית מס, **ליד לאיש המכירות**, משימת מעקב, עדכון מלאי, התראה בטלגרם למנהל ומייל אישור ללקוח.
+- **15 workflows ב-n8n** – אימות מסמכי מס, קליטת לידים, מכירות, RAG, הפקת PDF לדרייב, API לאפליקציה, וטיפול בשגיאות.
 - **RAG** על מסמך המדיניות (`docs/policies.md`) וקטלוג המוצרים, ב-Simple Vector Store של n8n עם embeddings רב-לשוניים.
 - **כללי מס בישראל** – מע"מ 18% (17% לפני 01/01/2025), מספור רץ לפי סוג מסמך (INV / TAX / REC), הבחנה בין חשבונית / חשבונית מס / קבלה.
 - **אתר React** (`web/`) – עמוד הצגה של הפרויקט + אפליקציית CRM בסגנון monday: בורדים בתצוגת טבלה או קנבן (גרירה בין סטטוסים), תוויות צבעוניות, עריכה בתוך התא, חיפוש וסינון, דשבורד עם גרפים וצ'אט עם סוכן המנהל. נבנה ומתפרסם אוטומטית ל-GitHub Pages.
@@ -28,7 +29,8 @@
   Telegram bot #3 (מכירות) ┤                         ├──▶ Gmail      (מיילי מכירות + התראות שגיאה)
   Gmail (תשובות לידים) ─────┼──▶  n8n (שרת Oracle)  ──┼──▶ Google Drive (חשבוניות PDF)
   Schedules ────────────────┤     + סוכני AI          └──▶ Telegram  (תשובות)
-  CRM App (webhook WF13) ───┘     + Vector store (RAG)
+  Online store (WF12) ──────┤     + Vector store (RAG)
+  CRM App (webhook WF13) ───┘
                                     ▲
                                     └── OpenAI: gpt-5-mini · text-embedding-3-small
 ```
@@ -51,6 +53,7 @@
 | 9 | Manager agent (Telegram) | טלגרם #1 | בדיקת בעלים → סוכן המנהל |
 | 10 | Manager agent core | sub-workflow | הסוכן עצמו + כלי Airtable, מחשבון ו-RAG (משותף ל-WF9 ול-WF13) |
 | 11 | Sales agent (Telegram) | טלגרם #3 | שאלות לפני קנייה, מחיר ומלאי מ-Airtable, הזמנה + חשבונית מס |
+| 12 | Store API (online shop) | Webhook | קטלוג · הרשמה · רכישה → לקוח + הזמנה + חשבונית + ליד + משימה + מלאי + התראות · ההזמנות שלי |
 | 13 | App API (CRM webhook) | Webhook | list / create / update / delete / chat לאפליקציה |
 | 99 | Error handler | Error Trigger | מייל לבעלים + שורה ב-ErrorLog |
 
@@ -61,10 +64,36 @@
 3. **הפקת מסמך נכשלה (WF8)** – העלאה לדרייב נכשלה → Status=Failed + מייל. ההמרה ל-PDF נכשלה → נשמר קישור ל-HTML (Issued (HTML)) במקום לעצור.
 4. **מייל ללידים נכשל (WF4a)** – הליד מסומן EmailFailed עם הסיבה, כדי שלא יישלח שוב בטעות.
 5. **הסוכן קרס (WF5 / WF9)** – הלקוח מקבל הודעת התנצלות; המנהל מקבל את הודעת השגיאה בטלגרם.
-6. **API (WF13)** – מפתח שגוי → 401, פעולה לא מוכרת → 400, כשל ב-Airtable → 500 עם הודעה שהאפליקציה מציגה.
-7. **Retry** – צמתי Airtable / Gmail / Telegram מוגדרים לנסות שוב עד 3 פעמים לפני כישלון.
+6. **חנות (WF12)** – מחירים ומלאי מחושבים בשרת (הדפדפן לא יכול לשנות מחיר), מוצר שאזל → 409 עם הודעה ללקוח, שדות לא תקינים → 400. אין קבלת פרטי אשראי באתר.
+7. **API (WF13)** – מפתח שגוי → 401, פעולה לא מוכרת → 400, כשל ב-Airtable → 500 עם הודעה שהאפליקציה מציגה.
+8. **Retry** – צמתי Airtable / Gmail / Telegram מוגדרים לנסות שוב עד 3 פעמים לפני כישלון.
+
+## החנות המקוונת – רכישה שהופכת לליד
+
+```
+לקוח באתר ──▶ WF12 ──▶ Customers (upsert לפי אימייל)
+                   ├──▶ Orders (WEB-…, Channel = Online store)
+                   ├──▶ Invoices (חשבונית מס) ──▶ WF1 (מע"מ + מספור) ──▶ WF8 (PDF לדרייב)
+                   ├──▶ Leads (Source = Online store) ──▶ WF3 ──▶ WF4a: מייל המשך אישי מסוכן המכירות
+                   ├──▶ Tasks (מעקב לאיש המכירות, עדיפות גבוהה)
+                   ├──▶ Products (עדכון מלאי)
+                   └──▶ טלגרם למנהל + מייל אישור ללקוח
+```
+
+- `#/shop` – קטלוג (מהטבלה Products), סל, קופה בשני שלבים (הרשמה → משלוח ותשלום), עמוד תודה ו״החשבון שלי״.
+- ״החשבון שלי״ מציג הזמנות וחשבוניות רק כשמזהה הלקוח **וגם** האימייל תואמים.
+- ה-endpoint ציבורי בכוונה: הוא מחזיר רק שדות ציבוריים של מוצרים, והמחיר תמיד נלקח מ-Airtable.
+- אם השרת לא זמין, החנות עוברת למצב הדגמה ומציגה על כך הודעה.
 
 ## צילומי מסך
+
+### החנות המקוונת
+![Store](docs/screenshots/shop-home.png)
+| | |
+|---|---|
+| קטלוג ![](docs/screenshots/shop-catalog.png) | סל קניות ![](docs/screenshots/shop-cart.png) |
+| קופה ![](docs/screenshots/shop-checkout-2.png) | אחרי הרכישה ![](docs/screenshots/shop-thanks.png) |
+| ההזמנות שלי ![](docs/screenshots/shop-account.png) | מובייל ![](docs/screenshots/shop-mobile.png) |
 
 ### אתר הפרויקט
 ![Landing page](docs/screenshots/site-landing.png)
@@ -82,18 +111,20 @@
 ### n8n
 | | |
 |---|---|
+| WF0 · הקמת טבלאות ![](docs/screenshots/wf00.png) | WF0b · נתוני דוגמה ![](docs/screenshots/wf00b.png) |
 | WF1 · אימות מסמכי מס ![](docs/screenshots/wf01.png) | WF3 · קליטת לידים ![](docs/screenshots/wf03.png) |
 | WF4a · מיילים קרים ![](docs/screenshots/wf04a.png) | WF4b · בדיקת תשובות ![](docs/screenshots/wf04b.png) |
-| WF5 · שירות לקוחות ![](docs/screenshots/wf05.png) | WF6/7 · RAG ![](docs/screenshots/wf06.png) |
-| WF8 · PDF לדרייב ![](docs/screenshots/wf08.png) | WF9/10 · סוכן המנהל ![](docs/screenshots/wf10.png) |
-| WF13 · App API ![](docs/screenshots/wf13.png) | WF99 · Error handler ![](docs/screenshots/wf99.png) |
+| WF5 · שירות לקוחות ![](docs/screenshots/wf05.png) | WF6 · מדיניות → RAG ![](docs/screenshots/wf06.png) |
+| WF7 · מוצרים → RAG ![](docs/screenshots/wf07.png) | WF99 · Error handler ![](docs/screenshots/wf99.png) |
 
 ## מבנה הריפו
 
 ```
 web/                    ← אתר React 19 + Vite: עמוד הפרויקט + אפליקציית ה-CRM
   src/components/       ← Landing, CrmShell, Dashboard, Board (טבלה/קנבן), ChatPanel, Modals
+  src/components/Shop.jsx ← החנות המקוונת (#/shop)
   src/api.js            ← חיבור ל-n8n (WF13) + מצב הדגמה
+  src/shopApi.js        ← חיבור החנות ל-n8n (WF12) + מצב הדגמה
 .github/workflows/deploy.yml ← build ו-deploy אוטומטי ל-GitHub Pages
 workflows/*.json        ← כל ה-workflows (Export מ-n8n)
 templates/invoice.html  ← תבנית חשבונית / חשבונית מס / קבלה (RTL)
@@ -122,7 +153,9 @@ scripts/sanitize-workflows.sh ← מסיר מפתחות לפני push
 הרצה מקומית של האתר:
 ```bash
 cd web && npm install && npm run dev
-``` בקצרה: credentials ב-n8n (Airtable, OpenAI, 2×Telegram, Gmail, Google Drive) → הרצת WF0 → שדה Created ב-Invoices ו-Leads → WF6 + WF7 → Publish לשאר.
+```
+
+בקצרה: credentials ב-n8n (Airtable, OpenAI, 2×Telegram, Gmail, Google Drive) → הרצת WF0 → שדה Created ב-Invoices ו-Leads → WF6 + WF7 → Publish לשאר.
 
 ## מגבלות ידועות (בכוונה, לשם הפשטות)
 

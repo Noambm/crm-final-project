@@ -21,7 +21,7 @@ export const STATUSES = {
     New: st('חדשה', C.blue), Paid: st('שולמה', C.teal), Packing: st('באריזה', C.orange),
     Shipped: st('נשלחה', C.purple), Delivered: st('נמסרה', C.green), Cancelled: st('בוטלה', C.dark)
   },
-  Tasks: { Todo: st('לביצוע', C.grey), Doing: st('בעבודה', C.orange), Stuck: st('תקוע', C.red), Done: st('בוצע', C.green) },
+  Tasks: { Todo: st('לביצוע', C.grey), 'To Do': st('לביצוע', C.grey), Doing: st('בעבודה', C.orange), Stuck: st('תקוע', C.red), Done: st('בוצע', C.green) },
   Customers: { Active: st('פעיל', C.green), VIP: st('VIP', C.purple), Inactive: st('לא פעיל', C.grey) },
   Priority: { High: st('גבוהה', C.red), Medium: st('בינונית', C.orange), Low: st('נמוכה', C.blue) }
 };
