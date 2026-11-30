@@ -1,0 +1,361 @@
+{
+  "name": "WF1 · Tax-doc validation → file queue",
+  "nodes": [
+    {
+      "id": "daab6d47-fb46-46cc-b47a-e88d1f1321d3",
+      "name": "New tax document",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "authentication": "airtableTokenApi",
+        "baseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "tableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Invoices"
+        },
+        "triggerField": "Created",
+        "additionalFields": {
+          "fields": "InvoiceNumber,DocType,CustomerId,CustomerName,Description,Amount,Status,IssueDate,Created"
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "e343589f-aaa3-40d5-bf76-b14a9fb2d225",
+      "name": "Get issued numbers",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Invoices"
+        },
+        "filterByFormula": "{InvoiceNumber} != ''",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "InvoiceNumber",
+            "DocType"
+          ]
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "d30c4863-9cf0-474a-9c24-4cac2e53d812",
+      "name": "Validate, VAT & numbering",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Israeli tax-document rules: VAT 18% (17% before 2025-01-01), running numbers per doc type\nconst PREFIX = { 'חשבונית': 'INV', 'חשבונית מס': 'TAX', 'קבלה': 'REC', 'Invoice': 'INV', 'TaxInvoice': 'TAX', 'Receipt': 'REC' };\nconst last = { INV: 1000, TAX: 1000, REC: 1000 };\nfor (const it of $input.all()) {\n  const n = String(it.json.InvoiceNumber || '');\n  const m = n.match(/^(INV|TAX|REC)-(\\d+)$/);\n  if (m) last[m[1]] = Math.max(last[m[1]], Number(m[2]));\n}\nconst out = [];\nfor (const it of $('New tax document').all()) {\n  const f = it.json.fields || it.json;\n  if (f.Status && f.Status !== 'Draft' && f.Status !== 'טיוטה') continue; // already handled\n  const errors = [];\n  const prefix = PREFIX[String(f.DocType || '').trim()];\n  if (!prefix) errors.push('סוג מסמך חייב להיות: חשבונית / חשבונית מס / קבלה');\n  if (!f.CustomerId || !/^CUST-\\d{4,}$/.test(f.CustomerId)) errors.push('CustomerId חסר או לא בפורמט CUST-0001');\n  const amount = Number(f.Amount);\n  if (!(amount > 0)) errors.push('סכום (Amount) חייב להיות מספר חיובי');\n  const issue = f.IssueDate || (f.Created || new Date().toISOString()).slice(0, 10);\n  const vatRate = issue < '2025-01-01' ? 0.17 : 0.18;\n  const vat = prefix === 'REC' ? 0 : Math.round(amount * vatRate * 100) / 100;\n  const row = { id: it.json.id, valid: errors.length === 0, IssueDate: issue };\n  if (row.valid) {\n    last[prefix] += 1;\n    Object.assign(row, {\n      InvoiceNumber: prefix + '-' + last[prefix],\n      VatRate: prefix === 'REC' ? 0 : vatRate,\n      VatAmount: vat,\n      Total: Math.round((amount + vat) * 100) / 100,\n      Status: 'Queued',\n      ValidationError: ''\n    });\n  } else {\n    Object.assign(row, { Status: 'Invalid', ValidationError: errors.join(' | ') });\n  }\n  out.push({ json: row });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "de1094fa-c557-4628-9f8c-abac1f31aec7",
+      "name": "Is valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "998b24f7-feff-43a2-84f1-312cade3eb01",
+      "name": "Mark Queued (to file queue)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null,
+          "matchingColumns": [
+            "id"
+          ]
+        },
+        "options": {
+          "typecast": true,
+          "ignoreFields": "valid"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "cbc5fb36-8f9a-4546-ad39-6a04ae389303",
+      "name": "Mark Invalid",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        420
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null,
+          "matchingColumns": [
+            "id"
+          ]
+        },
+        "options": {
+          "typecast": true,
+          "ignoreFields": "valid,IssueDate"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "b9bd8790-2bbd-4c1c-9354-9a93fe94fb87",
+      "name": "Email owner: invalid document",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        420
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "noambmai@gmail.com",
+        "subject": "⚠️ מסמך מס נדחה באימות",
+        "emailType": "html",
+        "message": "=<div dir=\"rtl\" style=\"font-family:Arial\"><h3>מסמך לא עבר אימות</h3><p>רשומה: {{ $(\"Validate, VAT & numbering\").item.json.id }}</p><p>סיבה: {{ $(\"Validate, VAT & numbering\").item.json.ValidationError }}</p><p>יש לתקן ב-Airtable ולהחזיר את הסטטוס ל-Draft.</p></div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "b4dc2ea1-6ed3-489b-b1f6-8d6da996f858",
+      "disabled": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YSvrocWBSfNlAEDf",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "c4cdeaaa-ddfc-434e-8975-639b989bdb8e",
+      "name": "Sticky Note 79f9e06e",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        112
+      ],
+      "parameters": {
+        "content": "## WF1 · אימות מסמכי מס → תור הפקה\nטריגר: רשומה חדשה ב-**Invoices** (שדה Created).\n• בודק סוג מסמך, לקוח וסכום\n• מע\"מ 18% (17% לפני 01/01/2025), קבלה ללא מע\"מ\n• מספור רץ לפי סוג: INV / TAX / REC\nתקין → Status=Queued (WF8 מפיק מסמך) · לא תקין → Invalid + מייל לבעלים",
+        "color": 5,
+        "width": 1360,
+        "height": 448
+      }
+    },
+    {
+      "id": "369be171-cb18-4123-9f7f-f801a84844a8",
+      "name": "Flatten fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        460
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: { ...(i.json.fields || i.json), id: i.json.id } }));"
+      }
+    }
+  ],
+  "connections": {
+    "New tax document": {
+      "main": [
+        [
+          {
+            "node": "Get issued numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate, VAT & numbering": {
+      "main": [
+        [
+          {
+            "node": "Is valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is valid?": {
+      "main": [
+        [
+          {
+            "node": "Mark Queued (to file queue)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Invalid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Invalid": {
+      "main": [
+        [
+          {
+            "node": "Email owner: invalid document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get issued numbers": {
+      "main": [
+        [
+          {
+            "node": "Flatten fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten fields": {
+      "main": [
+        [
+          {
+            "node": "Validate, VAT & numbering",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "WF99_ERROR_HANDLER_ID",
+    "timezone": "Asia/Jerusalem"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

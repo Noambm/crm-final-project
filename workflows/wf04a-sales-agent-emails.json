@@ -1,0 +1,422 @@
+{
+  "name": "WF4a · Sales agent – cold emails",
+  "nodes": [
+    {
+      "id": "f06c8686-9b54-4ab2-bdf5-1afaa67d0c0c",
+      "name": "Every 3 hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ab013388-8fba-4158-99a0-a21298137ba1",
+      "name": "Get one new lead",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Leads"
+        },
+        "filterByFormula": "AND({Status} = 'New', {Email} != '')",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "5dc4e5d1-bdd0-4634-9dbf-c94d031b9c7e",
+      "name": "Sales agent – write email",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.Source === 'Online store' ? 'כתוב מייל המשך אישי אחרי רכישה בחנות המקוונת, ללקוח/ה הבא/ה:' : 'כתוב מייל פנייה ראשונה (cold email) קצר ואישי בעברית לליד הבא:' }}\nשם: {{ $json.Name }}\nחברה: {{ $json.Company || \"לא ידוע\" }}\nמקור: {{ $json.Source || \"\" }}\nפרטים: {{ $json.Notes || \"\" }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "אתה נציג מכירות של \"אלקטרו-נעם\", חנות אלקטרוניקה ישראלית (אוזניות, מחשבים, טלפונים, מסכים, רמקולים ואביזרים). כתוב מיילים חמים, מקצועיים וקצרים (עד 120 מילים), בעברית, עם קריאה לפעולה אחת ברורה. אל תמציא מחירים, מבצעים או הנחות.\n\nשני סוגי לידים:\n1. ליד רגיל (cold) – היכרות קצרה והצעה לשיחה קצרה או להשיב למייל.\n2. מקור \"Online store\" – הלקוח/ה ביצע/ה הזמנה בחנות. הודה על ההזמנה (ציין את המוצרים ומספר ההזמנה מהפרטים). חשוב: התשלום עוד לא בוצע – אמצעי התשלום בפרטים הוא מה שהלקוח בחר, ונציג יחזור לתאם תשלום ומשלוח; אל תכתוב ששולם או שנשלח. הצע בעדינות מוצר משלים אחד שמתאים למה שנקנה (למשל אוזניות/רמקול למי שקנה טלפון או מחשב, מסך למחשב נייד) או אחריות מורחבת – בלי מחיר. הקריאה לפעולה: להשיב למייל אם רוצים הצעה.\n\nחתימה: \"צוות אלקטרו-נעם\". החזר subject ו-body (HTML פשוט עם dir=\"rtl\")."
+        }
+      }
+    },
+    {
+      "id": "a89fecc2-a57b-46ef-987b-c461bd44a7be",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        420,
+        520
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "tMqWf8a8Vlizjf9L",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "217ab43b-7916-4163-b95f-b9d7fccd7f2f",
+      "name": "Email JSON",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        600,
+        520
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"subject\": \"שורת נושא\", \"body\": \"<p>גוף המייל ב-HTML</p>\" }"
+      }
+    },
+    {
+      "id": "c6e822dc-4b73-4d8b-8155-a40563cf79b8",
+      "name": "Send cold email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Flatten lead').item.json.Email }}",
+        "subject": "={{ $json.output.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.output.body }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "אלקטרו-נעם",
+          "replyTo": "noam.benmeir@gmail.com"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "webhookId": "9dd6fc5c-3d39-40c3-8e3e-a098d890c3a7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YSvrocWBSfNlAEDf",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "7569432a-53c0-485e-891f-01516a492bb5",
+      "name": "Mark lead EmailFailed",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        420
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $('Get one new lead').item.json.id }}",
+            "Status": "EmailFailed",
+            "Notes": "=שליחת המייל נכשלה: {{ $json.error?.message ?? \"\" }}"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "0631e893-9304-4584-8360-2e6006c3d8a0",
+      "name": "Mark lead Contacted",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        200
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $('Get one new lead').item.json.id }}",
+            "Status": "Contacted",
+            "LastContacted": "={{ $today.toFormat(\"yyyy-MM-dd\") }}"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "LastContacted",
+              "displayName": "LastContacted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "2aba4c27-84a1-4697-b852-ecff6f64a3c4",
+      "name": "Sticky Note 29a99024",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        112
+      ],
+      "parameters": {
+        "content": "## WF4a · סוכן מכירות – מיילים קרים\nכל 3 שעות: ליד **אחד** עם Status=New (כדי שטעות לא תשלח עשרות מיילים).\nהסוכן כותב מייל בעברית → נשלח מ-Gmail → Status=Contacted.\nאם השליחה נכשלה → Status=EmailFailed (טיפול בשגיאה).\n⚠️ שולח מייל אמיתי!",
+        "color": 2,
+        "width": 1184,
+        "height": 448
+      }
+    },
+    {
+      "id": "03cb664a-3ce2-4161-88e2-f357f2d1d0f9",
+      "name": "Flatten lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        460
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: { ...(i.json.fields || i.json), id: i.json.id } }));"
+      }
+    }
+  ],
+  "connections": {
+    "Every 3 hours": {
+      "main": [
+        [
+          {
+            "node": "Get one new lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales agent – write email": {
+      "main": [
+        [
+          {
+            "node": "Send cold email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sales agent – write email",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email JSON": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Sales agent – write email",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send cold email": {
+      "main": [
+        [
+          {
+            "node": "Mark lead Contacted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark lead EmailFailed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get one new lead": {
+      "main": [
+        [
+          {
+            "node": "Flatten lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten lead": {
+      "main": [
+        [
+          {
+            "node": "Sales agent – write email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "WF99_ERROR_HANDLER_ID",
+    "timezone": "Asia/Jerusalem"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

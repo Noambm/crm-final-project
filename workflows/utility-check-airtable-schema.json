@@ -1,0 +1,101 @@
+{
+  "name": "Utility · Check Airtable schema",
+  "nodes": [
+    {
+      "id": "0d0ffabf-7aa7-4e93-8d4c-169e6c54359c",
+      "name": "Run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "76ee3535-1f77-49b3-b477-bda2e5fa1808",
+      "name": "Get base schema",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.airtable.com/v0/meta/bases/appXXXXXXXXXXXXXX/tables",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "1c4639cd-8e53-4fe1-b13b-8e3513015bd8",
+      "name": "Fields per table",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "return $json.tables.map(t => ({ json: { table: t.name, fields: t.fields.map(f => f.name + ':' + f.type).join(', ') } }));"
+      }
+    },
+    {
+      "id": "c19cad8d-c93d-45f6-9b62-de769a3ef640",
+      "name": "Sticky Note 03506116",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        208
+      ],
+      "parameters": {
+        "content": "## Utility · בדיקת סכמה\nמציג את כל הטבלאות והשדות בבסיס – לבדיקה מהירה.",
+        "color": 7,
+        "width": 640,
+        "height": 224
+      }
+    }
+  ],
+  "connections": {
+    "Run": {
+      "main": [
+        [
+          {
+            "node": "Get base schema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get base schema": {
+      "main": [
+        [
+          {
+            "node": "Fields per table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -1,0 +1,237 @@
+{
+  "name": "WF3 · Contact intake + dedupe",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "authentication": "airtableTokenApi",
+        "baseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "tableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Leads"
+        },
+        "triggerField": "Created",
+        "additionalFields": {
+          "fields": "Name,Email,Company,Phone,Status,Source,Notes,Created"
+        }
+      },
+      "id": "b008353a-894a-4bca-a014-ec1e5bc49a62",
+      "name": "New lead",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        304
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Leads"
+        },
+        "filterByFormula": "=LOWER(TRIM({Email})) = '{{ String($json.fields?.Email ?? '').trim().toLowerCase().replace(/'/g, '') }}'",
+        "options": {
+          "fields": [
+            "Email",
+            "Status"
+          ]
+        }
+      },
+      "id": "1e13587b-403b-4c8a-a9aa-f925cdbd0b5a",
+      "name": "Find leads with same email",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $('Each lead').first().json;\nconst f = lead.fields || {};\nconst email = String(f.Email || '').trim().toLowerCase();\nconst name = String(f.Name || '').trim().replace(/\\s+/g, ' ');\nconst others = $input.all().filter(i => i.json.id && i.json.id !== lead.id);\nconst fromStore = f.Source === 'Online store'; // every store purchase is a new sales opportunity\nlet Status = f.Status && f.Status !== '' ? f.Status : 'New';\nlet Notes = f.Notes || '';\nif (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) { Status = 'Invalid'; Notes = ('כתובת אימייל לא תקינה. ' + Notes).trim(); }\nelse if (others.length > 0 && !fromStore) { Status = 'Duplicate'; Notes = ('כפילות של ' + others.map(o => o.json.id).join(', ') + '. ' + Notes).trim(); }\nreturn [{ json: { id: lead.id, Name: name, Email: email, Status, Source: f.Source || 'Airtable', Notes } }];"
+      },
+      "id": "c6068fc5-0e24-4667-ad84-1f6009f2b4ac",
+      "name": "Normalize & decide status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null,
+          "matchingColumns": [
+            "id"
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "e11626de-8757-4948-b0ff-46dd0a5a5fbb",
+      "name": "Update lead",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "321d51ad-8a62-47c0-97a1-a28623c4d911",
+      "name": "Each lead",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## WF3 · קליטת לידים + סינון כפילויות\nטריגר: ליד חדש ב-**Leads**.\nמנרמל שם ואימייל, בודק אם כבר קיים ליד עם אותו אימייל.\nStatus → **New** / **Duplicate** / **Invalid**. רק New ממשיך לסוכן המכירות (WF4a).",
+        "height": 400,
+        "width": 1120,
+        "color": 6
+      },
+      "id": "fd1573bb-1acc-4388-9879-86c7ea95852a",
+      "name": "Sticky Note 0c9f02a9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        128
+      ]
+    }
+  ],
+  "connections": {
+    "New lead": {
+      "main": [
+        [
+          {
+            "node": "Each lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find leads with same email": {
+      "main": [
+        [
+          {
+            "node": "Normalize & decide status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & decide status": {
+      "main": [
+        [
+          {
+            "node": "Update lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update lead": {
+      "main": [
+        [
+          {
+            "node": "Each lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each lead": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Find leads with same email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate",
+    "errorWorkflow": "WF99_ERROR_HANDLER_ID",
+    "timezone": "Asia/Jerusalem"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

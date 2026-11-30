@@ -1,0 +1,105 @@
+{
+  "name": "WF0c · Schema update – sales bot fields",
+  "nodes": [
+    {
+      "id": "d5f7f330-095f-4be3-9e9a-7e5bc270da3f",
+      "name": "Run once",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e97e923d-02ff-4320-8e60-a393bf0113db",
+      "name": "New fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "jsCode": "return [\n  { json: { tableId: 'tblepEUeQTEoe3sAQ', field: { name: 'TelegramId', type: 'singleLineText', description: 'Telegram user id – links the customer to the sales and service bots' } } },\n  { json: { tableId: 'tblNHM4Ots7Y7WIn6', field: { name: 'Channel', type: 'singleLineText', description: 'Where the order came from: Telegram sales bot / CRM app / phone' } } }\n];"
+      }
+    },
+    {
+      "id": "ce455fb5-7759-40e8-9022-acd015da89fd",
+      "name": "Add field",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.airtable.com/v0/meta/bases/appXXXXXXXXXXXXXX/tables/{{ $json.tableId }}/fields",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.field) }}",
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "bcbbebb7-b4ff-424c-b880-fc423cc2c31b",
+      "name": "Sticky Note 68cf4022",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        208
+      ],
+      "parameters": {
+        "content": "## WF0c · עדכון סכמה – בוט מכירות\nמוסיף TelegramId ל-Customers ו-Channel ל-Orders. להריץ פעם אחת.",
+        "color": 4,
+        "width": 640,
+        "height": 224
+      }
+    }
+  ],
+  "connections": {
+    "Run once": {
+      "main": [
+        [
+          {
+            "node": "New fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New fields": {
+      "main": [
+        [
+          {
+            "node": "Add field",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

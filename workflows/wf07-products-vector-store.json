@@ -1,0 +1,257 @@
+{
+  "name": "WF7 · Products → vector store",
+  "nodes": [
+    {
+      "id": "0889c765-4014-49fe-95fb-64c68a9a0467",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "6aaed80c-7787-4c49-be43-874b7e984ac0",
+      "name": "Get all products",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Products"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "acdef25e-2ee8-414d-ae9c-738115309e1f",
+      "name": "Product as text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "t1",
+              "name": "text",
+              "value": "=מוצר: {{ $json.Name }}\nמק\"ט: {{ $json.SKU ?? \"\" }}\nקטגוריה: {{ $json.Category ?? \"\" }}\nמחיר: {{ $json.Price ?? \"\" }} ₪ (כולל מע\"מ)\nבמלאי: {{ $json.InStock ? \"כן\" + ($json.Stock ? \" (\" + $json.Stock + \" יח')\" : \"\") : \"לא\" }}\nתיאור: {{ $json.Description ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "t2",
+              "name": "name",
+              "value": "={{ $json.Name }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "08bc35e5-6149-44d8-8b5c-d4f501753cdb",
+      "name": "Products vector store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "erp_products"
+        },
+        "clearStore": true
+      }
+    },
+    {
+      "id": "1f5be80e-00a6-4b22-b86e-556b0a59da75",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        640,
+        520
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "tMqWf8a8Vlizjf9L",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "e1e91bf6-308a-41ac-b59f-df3f48f38848",
+      "name": "Load product text",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        820,
+        520
+      ],
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "simple",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "products"
+              },
+              {
+                "name": "product",
+                "value": "={{ $json.name }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "65796c96-9e94-4358-b89e-8b497b7ef1f0",
+      "name": "Sticky Note afadba57",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        208
+      ],
+      "parameters": {
+        "content": "## WF7 · קטלוג מוצרים → מאגר וקטורי\nקורא את כל הרשומות בטבלת **Products** והופך כל מוצר לטקסט קצר (בלי פיצול).\nמריצים ידנית אחרי שינוי בקטלוג / restart של n8n.\nמפתח המאגר: `erp_products`.",
+        "color": 7,
+        "width": 1008,
+        "height": 224
+      }
+    },
+    {
+      "id": "78c075e1-a8f4-416b-ad98-20cb7cb40ffa",
+      "name": "Flatten fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        460
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: { ...(i.json.fields || i.json), id: i.json.id } }));"
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Get all products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Product as text": {
+      "main": [
+        [
+          {
+            "node": "Products vector store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Products vector store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load product text": {
+      "ai_document": [
+        [
+          {
+            "node": "Products vector store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all products": {
+      "main": [
+        [
+          {
+            "node": "Flatten fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten fields": {
+      "main": [
+        [
+          {
+            "node": "Product as text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "WF99_ERROR_HANDLER_ID",
+    "timezone": "Asia/Jerusalem"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

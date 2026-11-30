@@ -1,0 +1,154 @@
+{
+  "name": "WF0b · Seed sample data",
+  "nodes": [
+    {
+      "id": "55c14f94-7da4-4c65-af35-df0379edf0e6",
+      "name": "Run once",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "942c27f9-e291-4959-a4c0-f2068b6e5957",
+      "name": "Sample records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Fictional sample data for the demo business. No leads on purpose (WF4a would email them).\nconst d = (monthsAgo, day) => { const x = new Date(); x.setDate(day); x.setMonth(x.getMonth() - monthsAgo); return x.toISOString().slice(0, 10); };\nconst R = (t, f) => ({ json: { _table: t, ...f } });\nreturn [\n  R('Customers', { CustomerId: 'CUST-0001', Name: 'רונית שגיא', Email: 'ronit@example.com', Phone: '052-7654321', City: 'חיפה', Status: 'VIP' }),\n  R('Customers', { CustomerId: 'CUST-0002', Name: 'אלון גבאי', Email: 'alon@example.com', City: 'תל אביב', Status: 'Active' }),\n  R('Customers', { CustomerId: 'CUST-0003', Name: 'שירה נחום', Email: 'shira@example.com', City: 'ירושלים', Status: 'Active' }),\n  R('Customers', { CustomerId: 'CUST-0004', Name: 'גיל רוזן', Email: 'gil@example.com', City: 'באר שבע', Status: 'Inactive' }),\n  R('Products', { Name: 'אוזניות Sony WH-1000XM5', SKU: 'SNY-XM5', Category: 'אוזניות', Price: 1390, Stock: 12, InStock: true, Description: 'אוזניות אלחוטיות עם סינון רעשים אקטיבי, 30 שעות סוללה, טעינה מהירה USB-C' }),\n  R('Products', { Name: 'AirPods Pro 2', SKU: 'APL-APP2', Category: 'אוזניות', Price: 990, Stock: 0, InStock: false, Description: 'אוזניות אלחוטיות של אפל, USB-C, סינון רעשים. כרגע אזל מהמלאי' }),\n  R('Products', { Name: 'MacBook Air M3 13\"', SKU: 'APL-MBA3', Category: 'מחשבים', Price: 5990, Stock: 5, InStock: true, Description: 'מחשב נייד, 16GB RAM, 512GB SSD, אחריות יבואן רשמי' }),\n  R('Products', { Name: 'Dell UltraSharp 27\"', SKU: 'DEL-U27', Category: 'מסכים', Price: 1390, Stock: 7, InStock: true, Description: 'מסך QHD 27 אינץ׳ עם USB-C 90W' }),\n  R('Products', { Name: 'JBL Flip 6', SKU: 'JBL-F6', Category: 'רמקולים', Price: 450, Stock: 20, InStock: true, Description: 'רמקול בלוטות׳ נייד, עמיד במים IP67' }),\n  R('Products', { Name: 'iPhone 17', SKU: 'APL-IP17', Category: 'טלפונים', Price: 4290, Stock: 3, InStock: true, Description: 'סמארטפון 256GB, אחריות יבואן רשמי' }),\n  R('Orders', { OrderId: 'ORD-1001', CustomerId: 'CUST-0001', Product: 'MacBook Air M3', Quantity: 2, Total: 11980, Status: 'Shipped', OrderDate: d(0, 3) }),\n  R('Orders', { OrderId: 'ORD-1002', CustomerId: 'CUST-0002', Product: 'אוזניות Sony XM5', Quantity: 1, Total: 1390, Status: 'Packing', OrderDate: d(0, 10) }),\n  R('Orders', { OrderId: 'ORD-1003', CustomerId: 'CUST-0003', Product: 'JBL Flip 6', Quantity: 1, Total: 450, Status: 'Delivered', OrderDate: d(1, 14) }),\n  R('Orders', { OrderId: 'ORD-1004', CustomerId: 'CUST-0002', Product: 'Dell UltraSharp 27\"', Quantity: 2, Total: 2780, Status: 'Paid', OrderDate: d(0, 12) }),\n  R('Invoices', { InvoiceNumber: 'TAX-1001', DocType: 'חשבונית מס', CustomerId: 'CUST-0003', CustomerName: 'שירה נחום', Description: 'טאבלט', Amount: 2100, VatRate: 0.18, VatAmount: 378, Total: 2478, Status: 'Paid', IssueDate: d(4, 8) }),\n  R('Invoices', { InvoiceNumber: 'TAX-1002', DocType: 'חשבונית מס', CustomerId: 'CUST-0004', CustomerName: 'גיל רוזן', Description: 'מחשב נייח', Amount: 3800, VatRate: 0.18, VatAmount: 684, Total: 4484, Status: 'Paid', IssueDate: d(3, 15) }),\n  R('Invoices', { InvoiceNumber: 'TAX-1003', DocType: 'חשבונית מס', CustomerId: 'CUST-0001', CustomerName: 'רונית שגיא', Description: 'מסכים ומקלדות', Amount: 5000, VatRate: 0.18, VatAmount: 900, Total: 5900, Status: 'Paid', IssueDate: d(2, 6) }),\n  R('Invoices', { InvoiceNumber: 'REC-1001', DocType: 'קבלה', CustomerId: 'CUST-0003', CustomerName: 'שירה נחום', Description: 'תשלום רמקול', Amount: 450, VatRate: 0, VatAmount: 0, Total: 450, Status: 'Issued', IssueDate: d(1, 14) }),\n  R('Invoices', { InvoiceNumber: 'TAX-1004', DocType: 'חשבונית מס', CustomerId: 'CUST-0001', CustomerName: 'רונית שגיא', Description: '2 × MacBook Air M3', Amount: 10152.54, VatRate: 0.18, VatAmount: 1827.46, Total: 11980, Status: 'Issued', IssueDate: d(0, 3) }),\n  R('Tasks', { Title: 'להתקשר לספק Sony לגבי מלאי', Status: 'Todo', Priority: 'High', Assignee: 'נעם', DueDate: d(0, 29) }),\n  R('Tasks', { Title: 'לעדכן מחירון חודשי', Status: 'Doing', Priority: 'Medium', Assignee: 'נעם', DueDate: d(0, 30) }),\n  R('Tasks', { Title: 'להריץ WF7 אחרי עדכון קטלוג', Status: 'Done', Priority: 'Low', Assignee: 'נעם' }),\n  R('Suppliers', { SupplierId: 'SUP-001', Name: 'סוני ישראל (דמו)', Category: 'אוזניות', Notes: 'ספק לדוגמה' })\n];"
+      }
+    },
+    {
+      "id": "9a799e19-9b3d-4708-8f40-b05863a61dea",
+      "name": "Sticky Note 40260187",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        208
+      ],
+      "parameters": {
+        "content": "## WF0b · נתוני דמו\nמכניס לקוחות, מוצרים, הזמנות, מסמכי מס היסטוריים ומשימות לדוגמה.\nבלי לידים בכוונה – WF4a היה שולח להם מיילים אמיתיים.\nלהריץ פעם אחת בלבד.",
+        "color": 4,
+        "width": 640,
+        "height": 224
+      }
+    },
+    {
+      "id": "7e9b6b22-f88b-4674-98b8-4e7eae308957",
+      "name": "Skip customers (already created)",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json._table }}",
+              "operator": {
+                "operation": "notEquals",
+                "type": "string"
+              },
+              "rightValue": "Customers"
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "88ed2bd7-84d5-4d1e-b6b4-5273aa092e0f",
+      "name": "Create record (per table)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "jsonBody": "={{ JSON.stringify({ typecast: true, fields: Object.fromEntries(Object.entries($json).filter(([k]) => k !== '_table')) }) }}",
+        "method": "POST",
+        "nodeCredentialType": "airtableTokenApi",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchInterval": 1100,
+              "batchSize": 4
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "=https://api.airtable.com/v0/appXXXXXXXXXXXXXX/{{ $json._table }}"
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Run once": {
+      "main": [
+        [
+          {
+            "node": "Sample records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample records": {
+      "main": [
+        [
+          {
+            "node": "Skip customers (already created)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip customers (already created)": {
+      "main": [
+        [
+          {
+            "node": "Create record (per table)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

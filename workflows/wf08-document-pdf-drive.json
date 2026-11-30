@@ -1,0 +1,741 @@
+{
+  "name": "WF8 · Document → PDF → Google Drive",
+  "nodes": [
+    {
+      "id": "186627b0-a82d-458b-9763-18c1ec85e0fc",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0ed40fff-92a9-44d8-9a41-eb739012fc1b",
+      "name": "Get queued documents",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Invoices"
+        },
+        "filterByFormula": "{Status} = 'Queued'",
+        "returnAll": false,
+        "limit": 5,
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "8b1b0afe-e89b-49b3-866d-011ba0348e55",
+      "name": "בניית HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const r = $json;\nconst TEMPLATE = \"<!DOCTYPE html>\\n<html lang=\\\"he\\\" dir=\\\"rtl\\\">\\n<head>\\n<meta charset=\\\"utf-8\\\">\\n<title>{{DocTitle}} {{InvoiceNumber}}</title>\\n<style>\\n  body { font-family: Arial, \\\"Segoe UI\\\", sans-serif; color: #323338; margin: 40px; direction: rtl; }\\n  .head { display: flex; justify-content: space-between; border-bottom: 4px solid #6161ff; padding-bottom: 16px; }\\n  .brand { font-size: 26px; font-weight: bold; color: #6161ff; }\\n  .muted { color: #676879; font-size: 13px; }\\n  h1 { font-size: 22px; margin: 24px 0 4px; }\\n  table { width: 100%; border-collapse: collapse; margin-top: 24px; }\\n  th { background: #f5f6f8; text-align: right; padding: 10px; font-size: 13px; }\\n  td { padding: 10px; border-bottom: 1px solid #e6e9ef; }\\n  .totals td { border: none; }\\n  .grand { font-size: 18px; font-weight: bold; color: #00854d; }\\n  .foot { margin-top: 40px; font-size: 12px; color: #676879; border-top: 1px solid #e6e9ef; padding-top: 12px; }\\n</style>\\n</head>\\n<body>\\n  <div class=\\\"head\\\">\\n    <div>\\n      <div class=\\\"brand\\\">אלקטרו-נעם</div>\\n      <div class=\\\"muted\\\">עוסק מורשה 000000000 · noambmai@gmail.com</div>\\n    </div>\\n    <div class=\\\"muted\\\">תאריך: {{IssueDate}}<br>מסמך מקור (ממוחשב)</div>\\n  </div>\\n\\n  <h1>{{DocTitle}} מס' {{InvoiceNumber}}</h1>\\n  <div class=\\\"muted\\\">לכבוד: <b>{{CustomerName}}</b> · מס' לקוח {{CustomerId}}</div>\\n\\n  <table>\\n    <tr><th>תיאור</th><th>סכום לפני מע\\\"מ</th></tr>\\n    <tr><td>{{Description}}</td><td>₪{{Amount}}</td></tr>\\n  </table>\\n\\n  <table class=\\\"totals\\\">\\n    <tr><td style=\\\"width:70%\\\"></td><td>סה\\\"כ לפני מע\\\"מ</td><td>₪{{Amount}}</td></tr>\\n    <tr><td></td><td>מע\\\"מ {{VatPercent}}%</td><td>₪{{VatAmount}}</td></tr>\\n    <tr><td></td><td class=\\\"grand\\\">סה\\\"כ לתשלום</td><td class=\\\"grand\\\">₪{{Total}}</td></tr>\\n  </table>\\n\\n  <div class=\\\"foot\\\">המסמך הופק אוטומטית על ידי מערכת AI-ERP (n8n). {{FooterNote}}</div>\\n</body>\\n</html>\\n\";\nconst TITLES = { 'חשבונית': 'חשבונית', 'חשבונית מס': 'חשבונית מס', 'קבלה': 'קבלה', 'Invoice': 'חשבונית', 'TaxInvoice': 'חשבונית מס', 'Receipt': 'קבלה' };\nconst fmt = (n) => Number(n || 0).toLocaleString('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\nconst esc = (s) => String(s ?? '').replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst d = String(r.IssueDate || '').slice(0, 10).split('-');\nconst values = {\n  DocTitle: TITLES[r.DocType] || 'חשבונית',\n  InvoiceNumber: esc(r.InvoiceNumber),\n  IssueDate: d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : '',\n  CustomerName: esc(r.CustomerName || r.CustomerId),\n  CustomerId: esc(r.CustomerId),\n  Description: esc(r.Description || 'מוצרים / שירותים'),\n  Amount: fmt(r.Amount),\n  VatPercent: Math.round(Number(r.VatRate || 0) * 100),\n  VatAmount: fmt(r.VatAmount),\n  Total: fmt(r.Total),\n  FooterNote: r.DocType === 'קבלה' ? 'קבלה על תשלום שהתקבל.' : ''\n};\nconst html = TEMPLATE.replace(/{{(\\w+)}}/g, (_, k) => values[k] ?? '');\nconst docName = `${r.InvoiceNumber} - ${r.CustomerName || r.CustomerId}`;\nconst binary = { data: await this.helpers.prepareBinaryData(Buffer.from(html, 'utf8'), docName + '.html', 'text/html') };\nreturn { json: { id: r.id, InvoiceNumber: r.InvoiceNumber, fileName: docName + '.html', docName }, binary };\n"
+      }
+    },
+    {
+      "id": "ee24b609-b9bc-4b23-ae2d-7f794fbd0789",
+      "name": "Upload HTML to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "={{ $json.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "48rECxakUZxNM09i",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "id": "48671bcb-1866-45bb-b8f0-6955eed1cb1f",
+      "name": "Mark Failed",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        480
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $(\"בניית HTML\").item.json.id }}",
+            "Status": "Failed",
+            "PdfUrl": ""
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PdfUrl",
+              "displayName": "PdfUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "def94b07-aac9-4949-b0df-0815c44e87b6",
+      "name": "Email owner: upload failed",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        480
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "noambmai@gmail.com",
+        "subject": "=❌ הפקת מסמך נכשלה: {{ $(\"בניית HTML\").item.json.InvoiceNumber }}",
+        "emailType": "html",
+        "message": "=<div dir=\"rtl\">העלאת המסמך {{ $(\"בניית HTML\").item.json.InvoiceNumber }} לגוגל דרייב נכשלה. הסטטוס עודכן ל-Failed. כדי לנסות שוב: לשנות את הסטטוס ב-Airtable חזרה ל-Queued.</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "66abee20-4713-419b-a508-635e824f9a43",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YSvrocWBSfNlAEDf",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "7df2a3de-5919-4a65-9d6f-5899939afd3a",
+      "name": "Convert to Google Doc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        880,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/copy",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $(\"בניית HTML\").item.json.docName, mimeType: \"application/vnd.google-apps.document\" }) }}",
+        "options": {}
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "48rECxakUZxNM09i",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "id": "7aac65d9-5a3a-4429-adef-1e5c8fdd7787",
+      "name": "Save HTML link (PDF conversion failed)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        340
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $(\"בניית HTML\").item.json.id }}",
+            "Status": "Issued (HTML)",
+            "PdfUrl": "={{ $(\"Upload HTML to Drive\").item.json.webViewLink ?? (\"https://drive.google.com/file/d/\" + $(\"Upload HTML to Drive\").item.json.id + \"/view\") }}"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PdfUrl",
+              "displayName": "PdfUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "56c2bc4b-9e66-4b1e-8b0b-c258d6e29787",
+      "name": "Export as PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/export?mimeType=application/pdf",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "48rECxakUZxNM09i",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "id": "de47bd38-817b-4bbe-a90f-0d4e9580aa4b",
+      "name": "Upload PDF to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1320,
+        200
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "={{ $(\"בניית HTML\").item.json.docName }}.pdf",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "48rECxakUZxNM09i",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "id": "a4fee280-0103-4875-a88d-5492f82c39ae",
+      "name": "Save PDF link (Issued)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        120
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $(\"בניית HTML\").item.json.id }}",
+            "Status": "Issued",
+            "PdfUrl": "={{ $json.webViewLink ?? (\"https://drive.google.com/file/d/\" + $json.id + \"/view\") }}"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PdfUrl",
+              "displayName": "PdfUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "a70aac14-66d5-492e-97cc-a9fe0b8741ca",
+      "name": "Sticky Note 26c729d1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        32
+      ],
+      "parameters": {
+        "content": "## WF8 · מסמך → PDF → Google Drive\nכל דקה: עד 5 מסמכים בסטטוס **Queued**.\nתבנית ה-HTML (RTL) יושבת בצומת **בניית HTML**.\nHTML → העלאה לדרייב → המרה ל-Google Doc → ייצוא PDF → העלאה → PdfUrl + Status=Issued.\nטיפול בשגיאות: המרה נכשלה → נשמר קישור ל-HTML · העלאה נכשלה → Failed + מייל.",
+        "color": 5,
+        "width": 1696,
+        "height": 400
+      }
+    },
+    {
+      "id": "4aaf8cd3-4954-48a1-be4a-3120509999a8",
+      "name": "Flatten fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        330,
+        460
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: { ...(i.json.fields || i.json), id: i.json.id } }));"
+      }
+    },
+    {
+      "id": "32dd30cb-0b76-4aa0-8821-13def545f45d",
+      "name": "Find customer email",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        120
+      ],
+      "parameters": {
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "filterByFormula": "={CustomerId} = '{{ $json.fields.CustomerId }}'",
+        "limit": 1,
+        "operation": "search",
+        "options": {},
+        "resource": "record",
+        "returnAll": false,
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Customers"
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "c57deecb-06b2-4e08-95d6-9009424d8732",
+      "name": "Prepare invoice email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        120
+      ],
+      "parameters": {
+        "jsCode": "// Attach the PDF and address it to the customer (skips sample customers with example.com emails)\nconst out = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  const c = items[i].json.fields || items[i].json;\n  const email = String(c.Email || '').trim();\n  if (!email || /@example\\.(com|org)$/i.test(email)) continue;\n  const inv = $('Save PDF link (Issued)').itemMatching(i).json.fields || {};\n  const pdf = $('Export as PDF').itemMatching(i).binary;\n  if (!pdf) continue;\n  pdf.data.fileName = (inv.InvoiceNumber || 'invoice') + '.pdf';\n  out.push({ json: { email, name: c.Name || inv.CustomerName || '', number: inv.InvoiceNumber, docType: inv.DocType, total: inv.Total, description: inv.Description || '' }, binary: pdf });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "b0d86574-8f64-4ebf-ae18-62b41db4ccc4",
+      "name": "Email invoice to customer",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2200,
+        120
+      ],
+      "parameters": {
+        "emailType": "html",
+        "message": "={{ '<div dir=\"rtl\" style=\"font-family:Arial;color:#323338\"><p>שלום ' + $json.name + ',</p><p>מצורפת ' + $json.docType + ' מס׳ <b>' + $json.number + '</b> על סך <b>₪' + Number($json.total).toLocaleString('he-IL') + '</b> (כולל מע״מ).</p><p>' + $json.description + '</p><p>תודה שקנית אצלנו,<br>צוות אלקטרו-נעם</p></div>' }}",
+        "operation": "send",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "data"
+              }
+            ]
+          }
+        },
+        "resource": "message",
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ $json.docType + ' ' + $json.number + ' – אלקטרו-נעם' }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YSvrocWBSfNlAEDf",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "a669aaf0-d3c2-4544-b306-cbc0aeb9782e"
+    }
+  ],
+  "connections": {
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Get queued documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בניית HTML": {
+      "main": [
+        [
+          {
+            "node": "Upload HTML to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload HTML to Drive": {
+      "main": [
+        [
+          {
+            "node": "Convert to Google Doc",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Failed": {
+      "main": [
+        [
+          {
+            "node": "Email owner: upload failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to Google Doc": {
+      "main": [
+        [
+          {
+            "node": "Export as PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save HTML link (PDF conversion failed)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export as PDF": {
+      "main": [
+        [
+          {
+            "node": "Upload PDF to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save HTML link (PDF conversion failed)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload PDF to Drive": {
+      "main": [
+        [
+          {
+            "node": "Save PDF link (Issued)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save HTML link (PDF conversion failed)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get queued documents": {
+      "main": [
+        [
+          {
+            "node": "Flatten fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten fields": {
+      "main": [
+        [
+          {
+            "node": "בניית HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save PDF link (Issued)": {
+      "main": [
+        [
+          {
+            "node": "Find customer email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find customer email": {
+      "main": [
+        [
+          {
+            "node": "Prepare invoice email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare invoice email": {
+      "main": [
+        [
+          {
+            "node": "Email invoice to customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "WF99_ERROR_HANDLER_ID",
+    "timezone": "Asia/Jerusalem"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

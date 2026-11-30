@@ -1,0 +1,204 @@
+{
+  "name": "WF6 · Policies → vector store",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "5f8cc59b-e74e-4872-9bd0-7527fc25ee63",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "policy",
+              "value": "# מדיניות העסק – אלקטרו-נעם\n\n## אודות העסק\nאלקטרו-נעם היא חנות אלקטרוניקה ישראלית (אונליין + נקודת איסוף). אנחנו מוכרים אוזניות, מחשבים ניידים, טלפונים חכמים, שעונים חכמים, רמקולים, מסכים ואביזרים.\n\n## שעות פעילות\n- ראשון–חמישי: 09:00–19:00\n- שישי וערבי חג: 09:00–13:00\n- שבת וחגים: סגור\n- שירות הלקוחות בטלגרם זמין 24/7 (בוט), מענה אנושי בשעות הפעילות.\n\n## משלוחים\n- משלוח רגיל: 3–5 ימי עסקים, 29 ₪. חינם בהזמנה מעל 300 ₪.\n- משלוח אקספרס: 1–2 ימי עסקים, 59 ₪ (לא זמין באילת ובישובים מרוחקים).\n- איסוף עצמי מנקודת האיסוף: חינם, בדרך כלל זמין תוך יום עסקים אחד.\n- מספר מעקב נשלח במייל ברגע שההזמנה יוצאת מהמחסן.\n\n## החזרות והחלפות\n- ניתן לבטל עסקה תוך 14 יום מקבלת המוצר, בהתאם לחוק הגנת הצרכן.\n- מוצר שלא נפתח: החזר כספי מלא בניכוי דמי ביטול של 5% או 100 ₪ – הנמוך מביניהם.\n- מוצר שנפתח אך תקין ובאריזה המקורית: החלפה או זיכוי.\n- אוזניות שנפתחו אינן ניתנות להחזרה מטעמי היגיינה, אלא אם יש בהן פגם.\n- מוצר פגום: החלפה מיידית או תיקון במסגרת האחריות, ללא עלות.\n- ההחזר הכספי מתבצע לאמצעי התשלום המקורי תוך 14 ימי עסקים.\n\n## אחריות\n- כל המוצרים מגיעים עם אחריות יבואן רשמי של שנה לפחות (מחשבים ניידים – עד 3 שנים לפי היצרן).\n- האחריות אינה מכסה נזק פיזי, נזקי מים או שימוש לא סביר.\n- לפתיחת קריאת שירות יש לשלוח את מספר החשבונית ותיאור התקלה.\n\n## תשלומים ומחירים\n- המחירים באתר כוללים מע\"מ (18%).\n- אמצעי תשלום: כרטיס אשראי, ביט, העברה בנקאית (לעסקים), מזומן באיסוף עצמי.\n- עד 12 תשלומים ללא ריבית בקנייה מעל 1,000 ₪.\n- אנחנו לא נותנים הנחות דרך הצ'אט; מבצעים מתפרסמים רק באתר ובניוזלטר.\n\n## מסמכי מס\n- על כל עסקה מופקת חשבונית מס / חשבונית מס-קבלה דיגיטלית ונשלחת במייל.\n- מע\"מ בישראל: 18% מ-01/01/2025 (17% לפני כן).\n- קבלה מופקת על כל תשלום. מספור המסמכים רץ ועוקב לפי סוג המסמך.\n- לקוחות עסקיים יכולים לבקש חשבונית על שם החברה עם מספר ח.פ.\n\n## סטטוסים של הזמנה\n- New – התקבלה הזמנה\n- Paid – שולם\n- Packing – בליקוט ואריזה\n- Shipped – נשלח (יש מספר מעקב)\n- Delivered – נמסר\n- Cancelled – בוטל\n\n## גבולות לסוכן\n- הסוכן עונה רק על סמך מדיניות זו וקטלוג המוצרים. אם אין מידע – הוא אומר שאינו יודע ומציע לחזור אל נציג אנושי.\n- הסוכן לא מבטיח הנחות, מועדי אספקה מדויקים או החזרים חריגים.\n- הסוכן לא מבקש ולא מקבל פרטי כרטיס אשראי בצ'אט.\n- פניות על תלונות, ביטולים או נושאים משפטיים מועברות לנציג אנושי במייל noambmai@gmail.com.\n\n## טון שיחה\n- עברית פשוטה, חמה ומקצועית. משפטים קצרים.\n- פנייה בגוף שני, בלי סלנג מוגזם.\n- תשובה קצרה תחילה, ופירוט רק אם מבקשים.\n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "460d85d8-a227-400a-b5d0-b5b9e8ef51ac",
+      "name": "עריכת שדות – מסמך המדיניות",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "erp_policies"
+        },
+        "clearStore": true
+      },
+      "id": "dc245135-39fb-42e4-9c07-c9b518d86656",
+      "name": "Policies vector store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        496,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "5480e8a1-5ac4-4b3f-96af-06736233f434",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        528
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "tMqWf8a8Vlizjf9L",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.policy }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "policies"
+              }
+            ]
+          }
+        }
+      },
+      "id": "3f085787-e9b1-4111-aea7-c43dd680d071",
+      "name": "Load policy text",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 700,
+        "chunkOverlap": 100,
+        "options": {
+          "splitCode": "markdown"
+        }
+      },
+      "id": "07fb11d0-255b-466c-ad92-047e646a558f",
+      "name": "Split by sections",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        640,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## WF6 · מדיניות → מאגר וקטורי (RAG)\nהמדיניות יושבת בצומת **עריכת שדות** – לחצו ועירכו את הטקסט.\nאחרי כל שינוי, ואחרי כל restart של n8n: **Execute workflow**.\nמפתח המאגר: `erp_policies` (משותף ל-WF5, WF9, WF13).",
+        "height": 304,
+        "width": 784,
+        "color": 7
+      },
+      "id": "bb20ddf2-935f-4815-86f4-e5dce5fc5555",
+      "name": "Sticky Note f9014c93",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        128
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "עריכת שדות – מסמך המדיניות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "עריכת שדות – מסמך המדיניות": {
+      "main": [
+        [
+          {
+            "node": "Policies vector store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Policies vector store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load policy text": {
+      "ai_document": [
+        [
+          {
+            "node": "Policies vector store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split by sections": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Load policy text",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate",
+    "errorWorkflow": "WF99_ERROR_HANDLER_ID",
+    "timezone": "Asia/Jerusalem"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

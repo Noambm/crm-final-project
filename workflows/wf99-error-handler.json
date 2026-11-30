@@ -1,0 +1,189 @@
+{
+  "name": "WF99 · Error handler – email alerts",
+  "nodes": [
+    {
+      "id": "7a73137d-d477-4813-8fd8-40705a758b26",
+      "name": "On workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "3c92a620-666c-40cb-b923-847c21e3fe45",
+      "name": "Error details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "Workflow",
+              "value": "={{ $json.workflow?.name ?? \"לא ידוע\" }}",
+              "type": "string"
+            },
+            {
+              "id": "e2",
+              "name": "Node",
+              "value": "={{ $json.execution?.lastNodeExecuted ?? $json.trigger?.error?.node?.name ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "e3",
+              "name": "Message",
+              "value": "={{ $json.execution?.error?.message ?? $json.trigger?.error?.message ?? \"שגיאה לא ידועה\" }}",
+              "type": "string"
+            },
+            {
+              "id": "e4",
+              "name": "ExecutionUrl",
+              "value": "={{ $json.execution?.url ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "e5",
+              "name": "Mode",
+              "value": "={{ $json.execution?.mode ?? \"trigger\" }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "49c10245-f2c2-4a35-b5e1-9eef04e0f9ac",
+      "name": "Email error to owner",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        200
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "noambmai@gmail.com",
+        "subject": "=⚠️ שגיאה ב-n8n: {{ $json.Workflow }}",
+        "emailType": "html",
+        "message": "=<div dir=\"rtl\" style=\"font-family:Arial\"><h2 style=\"color:#e2445c\">אירעה שגיאה באוטומציה</h2><p><b>Workflow:</b> {{ $json.Workflow }}</p><p><b>צומת אחרון:</b> {{ $json.Node }}</p><p><b>הודעה:</b> {{ $json.Message }}</p><p><b>זמן:</b> {{ $now.setZone(\"Asia/Jerusalem\").toFormat(\"dd/MM/yyyy HH:mm\") }}</p><p><a href=\"{{ $json.ExecutionUrl }}\">פתיחת ההרצה ב-n8n</a></p></div>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "AI-ERP Alerts"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "webhookId": "4734e768-f53e-47a2-9a50-12d5580cf821",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YSvrocWBSfNlAEDf",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "00febdce-975a-4805-828a-9de26a2b70d8",
+      "name": "Log to ErrorLog table",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        400
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ErrorLog"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "09b122da-dbc4-4308-9dbb-5e34197e75e0",
+      "name": "Sticky Note 5835ec1c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        112
+      ],
+      "parameters": {
+        "content": "## WF99 · Error handler\nכל ה-workflows מוגדרים להפעיל אותו כשהם נכשלים (Settings → Error workflow).\nשולח מייל ל-**noambmai@gmail.com** ורושם שורה בטבלת **ErrorLog**.\nלא צריך להפעיל אותו (Activate) – הוא רץ אוטומטית.",
+        "color": 3,
+        "width": 656,
+        "height": 432
+      }
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Error details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error details": {
+      "main": [
+        [
+          {
+            "node": "Email error to owner",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log to ErrorLog table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -1,0 +1,281 @@
+{
+  "name": "WF4b · Sales agent – reply check",
+  "nodes": [
+    {
+      "id": "11494009-6bd7-450f-bab7-76352121bb5c",
+      "name": "New reply in Gmail",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 30,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "event": "messageReceived",
+        "simple": true,
+        "filters": {
+          "q": "in:inbox -from:me newer_than:3d",
+          "readStatus": "unread"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YSvrocWBSfNlAEDf",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "df13c7d9-bfde-49b5-aa9a-c08938d410d7",
+      "name": "Extract sender email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "email",
+              "value": "={{ (String($json.From).match(/<([^>]+)>/)?.[1] ?? String($json.From)).trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "subject",
+              "value": "={{ $json.Subject }}",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "snippet",
+              "value": "={{ $json.snippet }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0fccbb0b-2a5f-4f63-a61f-af428f564913",
+      "name": "Find contacted lead",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Leads"
+        },
+        "filterByFormula": "=AND(LOWER({Email}) = '{{ $json.email.replace(/'/g, '') }}', {Status} = 'Contacted')",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "3bf1390d-cedc-422e-8a93-32f6dbe63300",
+      "name": "Mark lead Replied",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $json.id }}",
+            "Status": "Replied",
+            "Notes": "=תשובה: {{ $('Extract sender email').item.json.snippet }}"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "0cce29cf-4eaf-43ac-9b0d-d3d106cbdff2",
+      "name": "Mark email as read",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "markAsRead",
+        "messageId": "={{ $('New reply in Gmail').item.json.id }}"
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "bb6d16ba-2b8c-47fc-a916-610df02bf5d3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YSvrocWBSfNlAEDf",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "d978efcc-29bf-4db6-9fb1-d1a14e81537f",
+      "name": "Sticky Note 918eaa2f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        208
+      ],
+      "parameters": {
+        "content": "## WF4b · סוכן מכירות – בדיקת תשובות\nכל 30 דקות סורק מיילים שלא נקראו ב-Gmail.\nאם השולח הוא ליד בסטטוס Contacted → Status=**Replied** + תקציר התשובה ב-Notes, והמייל מסומן כנקרא.\nמיילים שאינם מלידים לא נוגעים בהם.",
+        "color": 2,
+        "width": 1120,
+        "height": 224
+      }
+    }
+  ],
+  "connections": {
+    "New reply in Gmail": {
+      "main": [
+        [
+          {
+            "node": "Extract sender email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract sender email": {
+      "main": [
+        [
+          {
+            "node": "Find contacted lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find contacted lead": {
+      "main": [
+        [
+          {
+            "node": "Mark lead Replied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark lead Replied": {
+      "main": [
+        [
+          {
+            "node": "Mark email as read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "WF99_ERROR_HANDLER_ID",
+    "timezone": "Asia/Jerusalem"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

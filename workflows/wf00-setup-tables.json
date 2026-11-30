@@ -1,0 +1,150 @@
+{
+  "name": "WF0 · Setup – Create Airtable tables",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "bbd866f4-706f-41d7-ae55-a9994d359292",
+      "name": "Run setup",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = (name, desc, fields) => ({ json: { name, description: desc, fields } });\nconst txt = (name) => ({ name, type: 'singleLineText' });\nconst long = (name) => ({ name, type: 'multilineText' });\nconst num = (name, precision = 2) => ({ name, type: 'number', options: { precision } });\nconst money = (name) => ({ name, type: 'currency', options: { precision: 2, symbol: '₪' } });\nconst email = (name) => ({ name, type: 'email' });\nconst phone = (name) => ({ name, type: 'phoneNumber' });\nconst url = (name) => ({ name, type: 'url' });\nconst date = (name) => ({ name, type: 'date', options: { dateFormat: { name: 'european' } } });\nconst chk = (name) => ({ name, type: 'checkbox', options: { icon: 'check', color: 'greenBright' } });\n\nreturn [\n  t('Customers', 'לקוחות', [txt('CustomerId'), txt('Name'), email('Email'), phone('Phone'), txt('City'), txt('Status'), long('Notes')]),\n  t('Leads', 'לידים', [txt('Name'), email('Email'), txt('Company'), phone('Phone'), txt('Status'), txt('Source'), date('LastContacted'), long('Notes')]),\n  t('Products', 'קטלוג מוצרים', [txt('Name'), txt('SKU'), txt('Category'), money('Price'), long('Description'), num('Stock', 0), chk('InStock')]),\n  t('Orders', 'הזמנות', [txt('OrderId'), txt('CustomerId'), txt('Product'), num('Quantity', 0), money('Total'), txt('Status'), date('OrderDate')]),\n  t('Invoices', 'חשבוניות, חשבוניות מס וקבלות', [txt('InvoiceNumber'), txt('DocType'), txt('CustomerId'), txt('CustomerName'), txt('Description'), money('Amount'), num('VatRate', 2), money('VatAmount'), money('Total'), txt('Status'), long('ValidationError'), url('PdfUrl'), date('IssueDate')]),\n  t('Tasks', 'משימות', [txt('Title'), long('Description'), txt('Status'), txt('Priority'), txt('Assignee'), date('DueDate')]),\n  t('Suppliers', 'ספקים', [txt('SupplierId'), txt('Name'), email('Email'), phone('Phone'), txt('Category'), long('Notes')]),\n  t('ErrorLog', 'יומן שגיאות של n8n', [txt('Workflow'), txt('Node'), long('Message'), url('ExecutionUrl'), txt('Mode')])\n];"
+      },
+      "id": "f32caddb-fde6-465b-a1fe-d1d6709354af",
+      "name": "Table definitions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.airtable.com/v0/meta/bases/appXXXXXXXXXXXXXX/tables",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "ee4a5214-a0bf-4905-853d-6d85591bde02",
+      "name": "Create table in Airtable",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        528,
+        304
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "airtableApi": {
+          "id": "Y2YqOws5Yp0X7ZYJ",
+          "name": "Airtable account"
+        },
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "table",
+              "value": "={{ $('Table definitions').item.json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "r2",
+              "name": "result",
+              "value": "={{ $json.id ? \"נוצרה ✅ \" + $json.id : \"שגיאה / כבר קיימת ⚠️ \" + JSON.stringify($json.error ?? $json) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "073194ed-e757-427a-a18e-b1e3aaecff6b",
+      "name": "Setup report",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        784,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## WF0 · הקמת טבלאות Airtable\nמריצים **פעם אחת** ידנית.\n1. בצומת **Create table in Airtable** להחליף את appXXXXXXXXXXXXXX ב-Base ID שלך.\n2. ה-Token צריך את ההרשאות `schema.bases:write`, `data.records:read`, `data.records:write`.\n3. אחרי ההרצה: להוסיף ידנית שדה **Created** מסוג *Created time* בטבלאות **Invoices** ו-**Leads** (ה-API של Airtable לא מאפשר ליצור אותו).",
+        "height": 304,
+        "width": 944,
+        "color": 4
+      },
+      "id": "afedce2b-b272-4386-b3fb-c6974d91eb6a",
+      "name": "Sticky Note 0809e91d",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        128
+      ]
+    }
+  ],
+  "connections": {
+    "Run setup": {
+      "main": [
+        [
+          {
+            "node": "Table definitions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Table definitions": {
+      "main": [
+        [
+          {
+            "node": "Create table in Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create table in Airtable": {
+      "main": [
+        [
+          {
+            "node": "Setup report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

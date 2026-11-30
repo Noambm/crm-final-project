@@ -1,0 +1,1146 @@
+{
+  "name": "WF12 · Store API (online shop)",
+  "nodes": [
+    {
+      "id": "2a7940cc-daf4-4f2a-8283-d39c05a634fd",
+      "name": "Store request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        384
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "store-api",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "webhookId": "9aea549c-573e-4925-8b82-bc89516394a6"
+    },
+    {
+      "id": "33f99198-f550-441f-9d9a-ab5bf5c1372f",
+      "name": "Parse & validate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        384
+      ],
+      "parameters": {
+        "jsCode": "// Public store endpoint – never trust the browser: clean every field, prices are taken from Airtable later\nconst b = $json.body || {};\nconst clean = (s) => String(s ?? '').replace(/['\"\\\\{}<>]/g, '').trim();\nconst emailRe = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/;\nconst action = clean(b.action);\nconst out = { action, error: '' };\nif (action === 'register' || action === 'checkout') {\n  const c = b.customer || {};\n  out.customer = {\n    name: clean(c.name).slice(0, 80),\n    email: clean(c.email).toLowerCase().slice(0, 120),\n    phone: clean(c.phone).replace(/[^\\d+\\- ]/g, '').slice(0, 20),\n    city: clean(c.city).slice(0, 60),\n  };\n  if (out.customer.name.length < 2) out.error = 'נא למלא שם מלא';\n  else if (!emailRe.test(out.customer.email)) out.error = 'כתובת אימייל לא תקינה';\n  else if (out.customer.phone.replace(/\\D/g, '').length < 9) out.error = 'מספר טלפון לא תקין';\n}\nif (action === 'checkout' && !out.error) {\n  const merged = {};\n  for (const i of (Array.isArray(b.items) ? b.items : []).slice(0, 20)) {\n    const sku = clean(i.sku); const qty = Math.floor(Number(i.qty));\n    if (sku && qty > 0) merged[sku] = (merged[sku] || 0) + qty;\n  }\n  out.items = Object.entries(merged).slice(0, 10).map(([sku, qty]) => ({ sku, qty }));\n  if (!out.items.length) out.error = 'הסל ריק';\n  else if (out.items.some((i) => i.qty > 5)) out.error = 'אפשר להזמין עד 5 יחידות מכל מוצר';\n  const pay = { cod: 'אשראי/מזומן בעת המסירה', bit: 'ביט', transfer: 'העברה בנקאית', pickup: 'תשלום באיסוף עצמי' };\n  out.payment = pay[clean(b.payment)] || pay.cod;\n  const sh = clean(b.shipping);\n  out.shipping = ['standard', 'express', 'pickup'].includes(sh) ? sh : 'standard';\n  out.notes = clean(b.notes).slice(0, 300);\n}\nif (action === 'my_orders') {\n  out.customerId = clean(b.customerId);\n  out.email = clean(b.email).toLowerCase();\n  if (!/^CUST-\\d{4,}$/.test(out.customerId) || !emailRe.test(out.email)) out.error = 'פרטי החשבון לא תקינים';\n}\nif (!['products', 'register', 'checkout', 'my_orders'].includes(action)) out.error = 'unknown action';\nreturn [{ json: out }];"
+      }
+    },
+    {
+      "id": "1c1092d7-0945-42e5-ac59-5f22a66c770e",
+      "name": "Route by action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        336
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "invalid",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.error }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "products",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "products"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "register",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "register"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "checkout",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "checkout"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "my_orders",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "my_orders"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "716356ee-1ae1-4e6f-835c-28bba32ea840",
+      "name": "Bad request (400)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { code: 400, response: { ok: false, error: $json.error } } }];"
+      }
+    },
+    {
+      "id": "cad5ef86-0a71-486a-963a-0253b2c8ea4e",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3584,
+        480
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {
+          "responseCode": "={{ $json.code || 200 }}"
+        }
+      }
+    },
+    {
+      "id": "94f68426-8eff-4360-b678-a8888ab358c8",
+      "name": "Get catalog",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3136,
+        192
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.airtable.com/v0/appXXXXXXXXXXXXXX/Products",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "pageSize",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "id": "9b691b87-2ebe-42b2-8cdd-e93df21e4801",
+      "name": "Public catalog",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        192
+      ],
+      "parameters": {
+        "jsCode": "// Only public fields go out – stock is shown as available / low / sold out, not the exact count\nconst products = ($json.records || []).map((r) => {\n  const f = r.fields || {};\n  const stock = Number(f.Stock || 0);\n  return { sku: f.SKU, name: f.Name, category: f.Category, price: Number(f.Price || 0), description: f.Description || '',\n    available: !!f.InStock && stock > 0, lowStock: stock > 0 && stock <= 3 };\n}).filter((p) => p.sku && p.name);\nreturn [{ json: { code: 200, response: { ok: true, products } } }];"
+      }
+    },
+    {
+      "id": "7fa69fa0-9382-4da4-91a9-1cb05b0ec8c2",
+      "name": "Find customer (register)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2688,
+        384
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.airtable.com/v0/appXXXXXXXXXXXXXX/Customers",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filterByFormula",
+              "value": "={{ \"LOWER({Email})='\" + $json.customer.email + \"'\" }}"
+            },
+            {
+              "name": "maxRecords",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "27c9ffdd-dc25-401a-8ae8-98ec2b4af662",
+      "name": "Prepare customer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2912,
+        384
+      ],
+      "parameters": {
+        "jsCode": "// Existing customer keeps the same CustomerId (and status), a new one gets CUST-<number>\nconst c = $('Parse & validate').first().json.customer;\nconst existing = ($json.records || [])[0];\nconst customerId = existing?.fields?.CustomerId || ('CUST-' + String(Date.now()).slice(-9));\nconst fields = { CustomerId: customerId, Name: c.name, Email: c.email, Phone: c.phone };\nif (c.city) fields.City = c.city;\nif (!existing) { fields.Status = 'Active'; fields.Notes = 'נרשם/ה דרך החנות המקוונת'; }\nreturn [{ json: { customerId, isNew: !existing, fields } }];"
+      }
+    },
+    {
+      "id": "b96fe735-81e0-4986-8c01-8c78ac716ef3",
+      "name": "Save customer (register)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3136,
+        384
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "https://api.airtable.com/v0/appXXXXXXXXXXXXXX/Customers",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ performUpsert: { fieldsToMergeOn: [\"CustomerId\"] }, typecast: true, records: [{ fields: $json.fields }] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "4770ef57-e841-4866-afe8-329693b4fba9",
+      "name": "Registered response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        384
+      ],
+      "parameters": {
+        "jsCode": "const p = $('Prepare customer').first().json;\nreturn [{ json: { code: 200, response: { ok: true, isNew: p.isNew, customer: { customerId: p.customerId, name: p.fields.Name, email: p.fields.Email, phone: p.fields.Phone, city: p.fields.City || '' } } } }];"
+      }
+    },
+    {
+      "id": "371b9279-c131-45ea-99b8-53b8153b66da",
+      "name": "Get catalog (prices & stock)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        672,
+        656
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.airtable.com/v0/appXXXXXXXXXXXXXX/Products",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "pageSize",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "id": "be2d9d7b-5273-4f64-b9a1-abb768694a89",
+      "name": "Find customer (checkout)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        896,
+        656
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.airtable.com/v0/appXXXXXXXXXXXXXX/Customers",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filterByFormula",
+              "value": "={{ \"LOWER({Email})='\" + $('Parse & validate').first().json.customer.email + \"'\" }}"
+            },
+            {
+              "name": "maxRecords",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "2cfdb015-7b52-4be7-9c20-8d6c51d0af47",
+      "name": "Build order",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        656
+      ],
+      "parameters": {
+        "jsCode": "// Server-side pricing: prices and stock come from Airtable, never from the browser\nconst req = $('Parse & validate').first().json;\nconst bySku = {};\nfor (const r of ($('Get catalog (prices & stock)').first().json.records || [])) bySku[r.fields?.SKU] = { recId: r.id, ...r.fields };\nconst errors = []; const lines = [];\nfor (const it of req.items) {\n  const p = bySku[it.sku];\n  if (!p) { errors.push('מוצר לא נמצא: ' + it.sku); continue; }\n  const stock = Number(p.Stock || 0);\n  if (!p.InStock || stock < it.qty) { errors.push(stock > 0 ? p.Name + ': נשארו רק ' + stock + ' במלאי' : p.Name + ': אזל מהמלאי'); continue; }\n  const price = Number(p.Price || 0);\n  lines.push({ recId: p.recId, sku: it.sku, name: p.Name, qty: it.qty, price, lineTotal: price * it.qty, newStock: stock - it.qty });\n}\nif (errors.length) return [{ json: { ok: false, code: 409, response: { ok: false, error: errors.join(' · ') } } }];\n\nconst round = (n) => Math.round(n * 100) / 100;\nconst subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);\nconst shippingFee = req.shipping === 'pickup' ? 0 : req.shipping === 'express' ? 59 : (subtotal >= 300 ? 0 : 29);\nconst shippingName = { standard: 'משלוח רגיל (3–5 ימי עסקים)', express: 'משלוח אקספרס (1–2 ימי עסקים)', pickup: 'איסוף עצמי' }[req.shipping];\nconst total = round(subtotal + shippingFee);\nconst c = req.customer;\nconst existing = ($('Find customer (checkout)').first().json.records || [])[0];\nconst customerId = existing?.fields?.CustomerId || ('CUST-' + String(Date.now()).slice(-9));\nconst now = DateTime.now().setZone('Asia/Jerusalem');\nconst orderId = 'WEB-' + now.toFormat('yyMMddHHmmss');\nconst summary = lines.map((l) => l.qty + '× ' + l.name).join(', ');\nconst units = lines.reduce((s, l) => s + l.qty, 0);\nconst customerFields = { CustomerId: customerId, Name: c.name, Email: c.email, Phone: c.phone };\nif (c.city) customerFields.City = c.city;\nif (!existing) { customerFields.Status = 'Active'; customerFields.Notes = 'נרשם/ה דרך החנות המקוונת'; }\n\nreturn [{ json: {\n  ok: true, orderId, customerId, isNewCustomer: !existing, customer: c, lines, subtotal, shippingFee, shippingName, total, summary,\n  payment: req.payment, notes: req.notes,\n  customerFields,\n  order: { OrderId: orderId, CustomerId: customerId, Product: summary, Quantity: units, Total: total, Status: 'New', OrderDate: now.toFormat('yyyy-MM-dd'), Channel: 'Online store' },\n  invoice: { DocType: 'חשבונית מס', CustomerId: customerId, CustomerName: c.name, Description: 'הזמנה ' + orderId + ': ' + summary + (shippingFee ? ' + ' + shippingName : ''), Amount: round(total / 1.18), Status: 'Draft', IssueDate: now.toFormat('yyyy-MM-dd') },\n  lead: { Name: c.name, Email: c.email, Phone: c.phone, Source: 'Online store', Notes: 'רכישה בחנות המקוונת: ' + summary + ' · סה״כ ₪' + total + ' · הזמנה ' + orderId + ' · תשלום: ' + req.payment + ' · ' + shippingName + (req.notes ? ' · הערת לקוח: ' + req.notes : '') },\n  task: { Title: 'מעקב הזמנה ' + orderId + ' – ' + c.name, Description: 'לקוח/ה מהחנות המקוונת. ' + summary + '. סה״כ ₪' + total + '. תשלום: ' + req.payment + '. ' + shippingName + '. טלפון: ' + c.phone + '. לתאם תשלום ומשלוח ולהציע מוצרים משלימים/אחריות מורחבת.', Status: 'To Do', Priority: 'High', Assignee: 'איש מכירות', DueDate: now.plus({ days: 1 }).toFormat('yyyy-MM-dd') },\n  stock: lines.map((l) => ({ id: l.recId, fields: { Stock: l.newStock, InStock: l.newStock > 0 } })),\n} }];"
+      }
+    },
+    {
+      "id": "0d4c097d-4189-4915-a045-f59146a816ef",
+      "name": "In stock?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        656
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "d00895ca-7466-46d8-bdff-1513a8d0bb53",
+      "name": "Save customer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1568,
+        576
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "https://api.airtable.com/v0/appXXXXXXXXXXXXXX/Customers",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ performUpsert: { fieldsToMergeOn: ['CustomerId'] }, typecast: true, records: [{ fields: $('Build order').first().json.customerFields }] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "9f3df1d1-42bf-4f9d-abe6-d23b950e420c",
+      "name": "Create order",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1792,
+        576
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.airtable.com/v0/appXXXXXXXXXXXXXX/Orders",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ typecast: true, records: [{ fields: $('Build order').first().json.order }] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "a5e6387b-c0b8-4b31-b8e1-29e474634b87",
+      "name": "Create tax invoice (→ WF1 → WF8)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2016,
+        576
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.airtable.com/v0/appXXXXXXXXXXXXXX/Invoices",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ typecast: true, records: [{ fields: $('Build order').first().json.invoice }] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "66c2d137-4122-486b-8b2e-755050e57516",
+      "name": "Create sales lead (→ WF3 → WF4a)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2240,
+        576
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.airtable.com/v0/appXXXXXXXXXXXXXX/Leads",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ typecast: true, records: [{ fields: $('Build order').first().json.lead }] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "a1ab6b64-602a-455d-a873-cccc601695e6",
+      "name": "Create follow-up task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2464,
+        576
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.airtable.com/v0/appXXXXXXXXXXXXXX/Tasks",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ typecast: true, records: [{ fields: $('Build order').first().json.task }] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "46a55f50-b654-4e9b-b14d-9e4fe7fd50ae",
+      "name": "Update stock",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2688,
+        576
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "https://api.airtable.com/v0/appXXXXXXXXXXXXXX/Products",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ typecast: true, records: $('Build order').first().json.stock }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "1ef4e3e7-1676-48cb-9595-e689684ec960",
+      "name": "Notify manager (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2912,
+        576
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "OWNER_CHAT_ID",
+        "text": "={{ '🛒 <b>הזמנה חדשה מהחנות</b>\\n' + $('Build order').first().json.orderId + ' · ' + $('Build order').first().json.customer.name + ($('Build order').first().json.isNewCustomer ? ' (לקוח/ה חדש/ה)' : '') + '\\n' + $('Build order').first().json.summary + '\\nסה״כ: ₪' + $('Build order').first().json.total + ' · ' + $('Build order').first().json.payment + '\\nנפתח ליד לאיש המכירות + משימת מעקב.' }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "5yEd6FfGKKxyU5R3",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "86f31f39-d19d-4969-8cd6-9c020e62e5f0"
+    },
+    {
+      "id": "8f2ac670-586e-4685-950b-66c49eff4286",
+      "name": "Email order confirmation",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3136,
+        576
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Build order').first().json.customer.email }}",
+        "subject": "={{ 'אישור הזמנה ' + $('Build order').first().json.orderId + ' – אלקטרו-נעם' }}",
+        "emailType": "html",
+        "message": "={{ (function (o) { const rows = o.lines.map(function (l) { return '<tr><td style=\"padding:6px 10px;border-bottom:1px solid #eee\">' + l.qty + '× ' + l.name + '</td><td style=\"padding:6px 10px;border-bottom:1px solid #eee\">₪' + l.lineTotal.toLocaleString('he-IL') + '</td></tr>'; }).join(''); return '<div dir=\"rtl\" style=\"font-family:Arial;color:#323338\"><h2 style=\"color:#6161ff\">תודה על ההזמנה, ' + o.customer.name + '!</h2><p>מספר הזמנה: <b>' + o.orderId + '</b></p><table style=\"border-collapse:collapse\">' + rows + '<tr><td style=\"padding:6px 10px\">' + o.shippingName + '</td><td style=\"padding:6px 10px\">₪' + o.shippingFee + '</td></tr><tr><td style=\"padding:6px 10px\"><b>סה״כ כולל מע״מ</b></td><td style=\"padding:6px 10px\"><b>₪' + o.total.toLocaleString('he-IL') + '</b></td></tr></table><p>אמצעי תשלום: ' + o.payment + '. נציג מכירות יחזור אליך בהקדם לתיאום תשלום ומשלוח, וחשבונית מס תישלח אחרי הפקתה.</p><p>לשאלות על ההזמנה אפשר לפנות לבוט שירות הלקוחות שלנו בטלגרם.</p><p>צוות אלקטרו-נעם</p></div>'; })($('Build order').first().json) }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YSvrocWBSfNlAEDf",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "9070c1d4-da28-4d12-9a26-72140c36572d"
+    },
+    {
+      "id": "67b1c8c0-133f-4294-a1ed-32f9f9ebff11",
+      "name": "Order response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        576
+      ],
+      "parameters": {
+        "jsCode": "const o = $('Build order').first().json;\nreturn [{ json: { code: 200, response: { ok: true, orderId: o.orderId, customerId: o.customerId,\n  customer: { customerId: o.customerId, name: o.customer.name, email: o.customer.email, phone: o.customer.phone, city: o.customer.city },\n  lines: o.lines.map((l) => ({ sku: l.sku, name: l.name, qty: l.qty, price: l.price, lineTotal: l.lineTotal })),\n  subtotal: o.subtotal, shippingFee: o.shippingFee, shippingName: o.shippingName, total: o.total, payment: o.payment } } }];"
+      }
+    },
+    {
+      "id": "b0aeea19-831b-41b9-83d7-9a57cec060b8",
+      "name": "Find account",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2688,
+        864
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.airtable.com/v0/appXXXXXXXXXXXXXX/Customers",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filterByFormula",
+              "value": "={{ \"AND({CustomerId}='\" + $json.customerId + \"', LOWER({Email})='\" + $json.email + \"')\" }}"
+            },
+            {
+              "name": "maxRecords",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "45403943-8562-4d36-9ccc-b4d46c28cfb7",
+      "name": "Get customer orders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2912,
+        864
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.airtable.com/v0/appXXXXXXXXXXXXXX/Orders",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filterByFormula",
+              "value": "={{ \"{CustomerId}='\" + $('Parse & validate').first().json.customerId + \"'\" }}"
+            },
+            {
+              "name": "sort[0][field]",
+              "value": "OrderDate"
+            },
+            {
+              "name": "sort[0][direction]",
+              "value": "desc"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "c7adde6e-9306-4d6a-993c-bdb8cba5530b",
+      "name": "Get customer invoices",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3136,
+        864
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.airtable.com/v0/appXXXXXXXXXXXXXX/Invoices",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filterByFormula",
+              "value": "={{ \"{CustomerId}='\" + $('Parse & validate').first().json.customerId + \"'\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2gkEo7hpmDK2LOlL",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "2cb851b4-1fdd-4297-8b1a-79e83eee8411",
+      "name": "Pack account",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        864
+      ],
+      "parameters": {
+        "jsCode": "// Orders are returned only when CustomerId AND email match the same customer\nconst acc = ($('Find account').first().json.records || [])[0];\nif (!acc) return [{ json: { code: 404, response: { ok: false, error: 'החשבון לא נמצא' } } }];\nconst orders = ($('Get customer orders').first().json.records || []).map((r) => ({ orderId: r.fields.OrderId, product: r.fields.Product, quantity: r.fields.Quantity, total: r.fields.Total, status: r.fields.Status, date: r.fields.OrderDate, channel: r.fields.Channel }));\nconst invoices = ($json.records || []).map((r) => ({ number: r.fields.InvoiceNumber || '', type: r.fields.DocType, total: r.fields.Total || 0, status: r.fields.Status, date: r.fields.IssueDate, description: r.fields.Description }));\nreturn [{ json: { code: 200, response: { ok: true, customer: { customerId: acc.fields.CustomerId, name: acc.fields.Name, email: acc.fields.Email }, orders, invoices } } }];"
+      }
+    },
+    {
+      "id": "3e9b3da7-8a80-41fe-8da9-9f86d6c3dbcb",
+      "name": "Sticky Note 7bfea331",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        720
+      ],
+      "parameters": {
+        "content": "## WF12 · Store API (החנות המקוונת)\nPOST `/webhook/store-api` – endpoint ציבורי לאתר.\nactions: **products** · **register** · **checkout** · **my_orders**\n\nרכישה (checkout): מחירים ומלאי נלקחים מ-Airtable (לא מהדפדפן) → לקוח (upsert) → הזמנה → חשבונית מס (WF1→WF8 PDF) → **ליד לאיש המכירות** (WF3→WF4a מייל המשך) → משימת מעקב → עדכון מלאי → התראה בטלגרם למנהל + מייל אישור ללקוח.\nאין קבלת פרטי אשראי באתר.",
+        "color": 4,
+        "width": 760,
+        "height": 300
+      }
+    }
+  ],
+  "connections": {
+    "Store request": {
+      "main": [
+        [
+          {
+            "node": "Parse & validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & validate": {
+      "main": [
+        [
+          {
+            "node": "Route by action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by action": {
+      "main": [
+        [
+          {
+            "node": "Bad request (400)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get catalog",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find customer (register)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get catalog (prices & stock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bad request (400)": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get catalog": {
+      "main": [
+        [
+          {
+            "node": "Public catalog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Public catalog": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find customer (register)": {
+      "main": [
+        [
+          {
+            "node": "Prepare customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare customer": {
+      "main": [
+        [
+          {
+            "node": "Save customer (register)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save customer (register)": {
+      "main": [
+        [
+          {
+            "node": "Registered response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registered response": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get catalog (prices & stock)": {
+      "main": [
+        [
+          {
+            "node": "Find customer (checkout)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find customer (checkout)": {
+      "main": [
+        [
+          {
+            "node": "Build order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build order": {
+      "main": [
+        [
+          {
+            "node": "In stock?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "In stock?": {
+      "main": [
+        [
+          {
+            "node": "Save customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save customer": {
+      "main": [
+        [
+          {
+            "node": "Create order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create order": {
+      "main": [
+        [
+          {
+            "node": "Create tax invoice (→ WF1 → WF8)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create tax invoice (→ WF1 → WF8)": {
+      "main": [
+        [
+          {
+            "node": "Create sales lead (→ WF3 → WF4a)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create sales lead (→ WF3 → WF4a)": {
+      "main": [
+        [
+          {
+            "node": "Create follow-up task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create follow-up task": {
+      "main": [
+        [
+          {
+            "node": "Update stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update stock": {
+      "main": [
+        [
+          {
+            "node": "Notify manager (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify manager (Telegram)": {
+      "main": [
+        [
+          {
+            "node": "Email order confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email order confirmation": {
+      "main": [
+        [
+          {
+            "node": "Order response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order response": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find account": {
+      "main": [
+        [
+          {
+            "node": "Get customer orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get customer orders": {
+      "main": [
+        [
+          {
+            "node": "Get customer invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get customer invoices": {
+      "main": [
+        [
+          {
+            "node": "Pack account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pack account": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "WF99_ERROR_HANDLER_ID",
+    "timezone": "Asia/Jerusalem"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
