@@ -43,18 +43,21 @@
 |---|----------|-------|---------|
 | 0 | Setup – Create Airtable tables | ידני | יוצר את 8 הטבלאות דרך Airtable Meta API |
 | 1 | Tax-doc validation → file queue | רשומה חדשה ב-Invoices | אימות, חישוב מע"מ, מספור רץ → Queued / Invalid + מייל |
+| 2 | WhatsApp channel | Webhook `/webhook/whatsapp` | אותו סוכן AI בוואטסאפ (מכירות + שירות) דרך WhatsApp Cloud API – פעיל לפי הגדרת הערוץ |
 | 3 | Contact intake + dedupe | ליד חדש | נרמול שם/אימייל, זיהוי כפילויות → New / Duplicate / Invalid |
 | 4a | Sales agent – cold emails | כל 3 שעות | ליד אחד בכל ריצה → מייל אישי בעברית מ-AI → Contacted |
 | 4b | Sales agent – reply check | Gmail, כל 30 דק' | תשובה מליד → Replied + תקציר |
 | 5 | Customer service agent | טלגרם #2 | היסטוריית ההזמנות והחשבוניות של הלקוח + RAG + זיכרון שיחה |
 | 6 | Policies → vector store | ידני | embedding של מסמך המדיניות |
 | 7 | Products → vector store | ידני | embedding של קטלוג המוצרים מ-Airtable |
-| 8 | Document → PDF → Google Drive | כל דקה | HTML RTL → Google Doc → PDF → Drive → PdfUrl |
+| 8 | Document → PDF → Google Drive | כל דקה | HTML RTL → Google Doc → PDF → Drive → PdfUrl → מייל ללקוח עם ה-PDF מצורף |
 | 9 | Manager agent (Telegram) | טלגרם #1 | בדיקת בעלים → סוכן המנהל |
 | 10 | Manager agent core | sub-workflow | הסוכן עצמו + כלי Airtable, מחשבון ו-RAG (משותף ל-WF9 ול-WF13) |
 | 11 | Sales agent (Telegram) | טלגרם #3 | שאלות לפני קנייה, מחיר ומלאי מ-Airtable, הזמנה + חשבונית מס |
 | 12 | Store API (online shop) | Webhook | קטלוג · הרשמה · רכישה → לקוח + הזמנה + חשבונית + ליד + משימה + מלאי + התראות · ההזמנות שלי |
 | 13 | App API (CRM webhook) | Webhook | list / create / update / delete / chat לאפליקציה |
+| 14 | Payment → receipt | כל דקה | חשבונית מס ששולמה → קבלה אוטומטית (PDF נשלח ללקוח דרך WF8) |
+| 15 | WhatsApp connection API | Webhook `/webhook/wa-connect` | חיבור/ניתוק וואטסאפ מהגדרות ה-CRM: בדיקה מול Meta ושמירה ב-Data table של n8n |
 | 99 | Error handler | Error Trigger | מייל לבעלים + שורה ב-ErrorLog |
 
 ## טיפול בשגיאות
@@ -115,7 +118,10 @@
 | WF1 · אימות מסמכי מס ![](docs/screenshots/wf01.png) | WF3 · קליטת לידים ![](docs/screenshots/wf03.png) |
 | WF4a · מיילים קרים ![](docs/screenshots/wf04a.png) | WF4b · בדיקת תשובות ![](docs/screenshots/wf04b.png) |
 | WF5 · שירות לקוחות ![](docs/screenshots/wf05.png) | WF6 · מדיניות → RAG ![](docs/screenshots/wf06.png) |
-| WF7 · מוצרים → RAG ![](docs/screenshots/wf07.png) | WF99 · Error handler ![](docs/screenshots/wf99.png) |
+| WF7 · מוצרים → RAG ![](docs/screenshots/wf07.png) | WF8 · PDF לדרייב + מייל ללקוח ![](docs/screenshots/wf08.png) |
+| WF9 · בוט המנהל ![](docs/screenshots/wf09.png) | WF10 · סוכן המנהל ![](docs/screenshots/wf10.png) |
+| WF11 · בוט המכירות ![](docs/screenshots/wf11.png) | WF12 · API לחנות ![](docs/screenshots/wf12.png) |
+| WF13 · App API ![](docs/screenshots/wf13.png) | WF99 · Error handler ![](docs/screenshots/wf99.png) |
 
 ## מבנה הריפו
 
@@ -134,6 +140,24 @@ schema/schema.json      ← מבנה 8 הטבלאות
 scripts/sanitize-workflows.sh ← מסיר מפתחות לפני push
 ```
 
+## ערוץ התקשורת עם לקוחות – טלגרם / וואטסאפ / שניהם
+
+ב-CRM: **⚙️ הגדרות חיבור וערוצים → ערוצי תקשורת עם לקוחות**. הבחירה נשמרת בטבלת **Settings** ב-Airtable (`CustomerChannel`, `WhatsAppNumber`) דרך WF13, וכל workflow קורא אותה בתחילת הריצה – בלי לשנות קוד ובלי Publish מחדש.
+
+| הגדרה | בוטי טלגרם (WF5, WF11) | וואטסאפ (WF2) | PDF בטלגרם (WF8) |
+|---|---|---|---|
+| `telegram` | עונים כרגיל | מתעלם מהודעות | נשלח |
+| `whatsapp` | עונים "עברנו לוואטסאפ" + קישור wa.me | עונה | לא נשלח (המייל עם ה-PDF ממשיך) |
+| `both` | עונים כרגיל | עונה | נשלח |
+
+### חיבור וואטסאפ מתוך האתר
+
+ב-**⚙️ הגדרות חיבור וערוצים → חיבור וואטסאפ** מדביקים **Phone Number ID** ו-**Access Token** מ-Meta (developers.facebook.com → WhatsApp → API Setup).
+WF15 בודק אותם מול `graph.facebook.com` ושומר אותם ב-Data table `whatsapp_config` בתוך n8n – לא ב-Airtable ולא בדפדפן, והתשובה לאתר לא כוללת את ה-Token.
+אחרי החיבור האתר מציג **Callback URL** ו-**Verify token** להדבקה ב-Meta (WhatsApp → Configuration → Webhook), ומסמנים Subscribe על `messages`. אין צורך ליצור credentials ב-n8n.
+
+![הגדרות: חיבור וואטסאפ וערוץ](docs/screenshots/settings-channels.png)
+
 ## איך המכירות והשירות מתחברים
 
 כל לקוח שקונה דרך בוט המכירות מקבל מזהה קבוע לפי חשבון הטלגרם שלו: `CUST-<Telegram ID>` (נשמר גם בשדה `TelegramId`).
@@ -141,7 +165,7 @@ scripts/sanitize-workflows.sh ← מסיר מפתחות לפני push
 
 ## מודל הנתונים
 
-8 טבלאות (`schema/schema.json`): Customers, Leads, Products, Orders, Invoices, Tasks, Suppliers, ErrorLog.
+8 טבלאות (`schema/schema.json`): Customers, Leads, Products, Orders, Invoices, Tasks, Suppliers, ErrorLog – ועוד טבלת **Settings** (Key / Value) להגדרות שנערכות מהאפליקציה.
 **החלטת תכנון:** במקום שלוש טבלאות נפרדות (Invoices / TaxInvoices / Receipts) יש טבלת **Invoices** אחת עם שדה **DocType** (חשבונית / חשבונית מס / קבלה).
 כך יש טריגר אחד, תבנית אחת ומספור רץ נפרד לכל סוג (INV / TAX / REC) – פשוט יותר לתחזוקה ולהצגה באפליקציה.
 שדה `Created` (Created time) נדרש רק ב-**Invoices** וב-**Leads**, כי רק עליהן יש טריגרים של Airtable.

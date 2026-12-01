@@ -7,7 +7,7 @@ import {
   LuMonitor, LuShoppingCart, LuUser, LuTruck, LuStore, LuMinus, LuBadgeCheck, LuLogOut, LuCreditCard, LuRotateCcw,
   LuPhone, LuArrowRight, LuInfo, LuCircleCheckBig
 } from 'react-icons/lu';
-import { FaTelegramPlane } from 'react-icons/fa';
+import { FaTelegramPlane, FaWhatsapp } from 'react-icons/fa';
 
 const MAP = {
   dashboard: LuLayoutDashboard, leads: LuTarget, customers: LuUsers, orders: LuPackage, invoices: LuReceipt,
@@ -15,7 +15,7 @@ const MAP = {
   plus: LuPlus, search: LuSearch, refresh: LuRefreshCw, table: LuTable2, kanban: LuKanban, trash: LuTrash2,
   close: LuX, send: LuSend, file: LuFileText, bot: LuBot, chevron: LuChevronDown, back: LuArrowLeft,
   workflow: LuWorkflow, db: LuDatabase, mail: LuMail, shield: LuShieldCheck, sparkles: LuSparkles,
-  github: LuGithub, drive: LuFolderOpen, zap: LuZap, brain: LuBrain, check: LuCheck, menu: LuMenu, telegram: FaTelegramPlane,
+  github: LuGithub, drive: LuFolderOpen, zap: LuZap, brain: LuBrain, check: LuCheck, menu: LuMenu, telegram: FaTelegramPlane, whatsapp: FaWhatsapp,
   headphones: LuHeadphones, laptop: LuLaptop, smartphone: LuSmartphone, speaker: LuSpeaker, monitor: LuMonitor, cart: LuShoppingCart,
   user: LuUser, truck: LuTruck, store: LuStore, minus: LuMinus, badge: LuBadgeCheck, logout: LuLogOut, card: LuCreditCard,
   undo: LuRotateCcw, phone: LuPhone, arrowRight: LuArrowRight, info: LuInfo, checkBig: LuCircleCheckBig, bag: LuShoppingBag

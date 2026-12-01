@@ -25,6 +25,18 @@ export async function api(body) {
   return json;
 }
 
+// WhatsApp connection (WF15) – same n8n host, path /webhook/wa-connect. The access token goes to n8n only.
+export async function waApi(body) {
+  const cfg = getConfig();
+  if (!cfg.url) throw new Error('קודם מחברים את האפליקציה ל-n8n');
+  const url = cfg.url.replace(/\/crm-api\/?$/, '/wa-connect');
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: cfg.key, ...body }) });
+  let json;
+  try { json = await res.json(); } catch { throw new Error(`תגובה לא תקינה מהשרת (${res.status})`); }
+  if (!res.ok || json.ok === false) throw new Error(json.error || `HTTP ${res.status}`);
+  return json;
+}
+
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function demoApi(b) {

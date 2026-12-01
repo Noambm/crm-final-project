@@ -55,7 +55,7 @@ export default function CrmShell({ view }) {
           ))}
         </nav>
         <div className="side-bottom">
-          <button className="side-link" onClick={() => setSettingsOpen(true)}><Icon name="settings" /> <span>הגדרות חיבור</span></button>
+          <button className="side-link" onClick={() => setSettingsOpen(true)}><Icon name="settings" /> <span>הגדרות חיבור וערוצים</span></button>
           <div className={`conn ${demo ? 'demo' : 'live'}`}><span className="dot" />{demo ? 'מצב הדגמה · נתוני דמו' : 'מחובר ל-n8n'}</div>
         </div>
       </aside>

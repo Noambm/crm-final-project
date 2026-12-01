@@ -103,7 +103,7 @@ button { cursor: pointer; }
 .kicker { display: inline-block; font-weight: 600; color: var(--primary); background: var(--primary-50); padding: 4px 12px; border-radius: 99px; font-size: 13px; }
 .sec.dark .kicker { background: rgba(255, 255, 255, .1); color: #b9baff; }
 
-.agents { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .agent { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: var(--shadow-sm); transition: transform .2s, box-shadow .2s; overflow: hidden; }
 .agent::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: var(--c); }
 .agent:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
@@ -584,3 +584,29 @@ tr:hover .del { opacity: 1; }
   .shop-hero { border-radius: 18px; }
   .sh-cta .btn { flex: 1 1 100%; justify-content: center; }
 }
+
+/* channel settings */
+.sec-title, .channel-box h3 { margin: 0; font-size: 15px; }
+.channel-box { display: grid; gap: 10px; margin-top: 6px; padding-top: 16px; border-top: 1px solid var(--line, #e6e9ef); }
+.channel-options { display: grid; gap: 8px; }
+.channel-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line, #e6e9ef); border-radius: 8px; cursor: pointer; }
+.channel-opt.on { border-color: var(--primary, #6161ff); background: color-mix(in srgb, var(--primary, #6161ff) 7%, transparent); }
+.channel-opt input { margin-top: 3px; }
+.channel-opt span { display: grid; gap: 2px; }
+.channel-opt small { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.hint.err { color: #d83a52; }
+.hint.ok { color: #00854d; }
+.channel-box .btn { justify-self: start; }
+
+
+/* WhatsApp connect */
+.wa-box { border: 1px solid var(--line, #e6e9ef); border-radius: 10px; padding: 12px; display: grid; gap: 10px; }
+.wa-box.on { border-color: #25d366; background: #f2fcf5; }
+.wa-head { display: flex; align-items: center; gap: 10px; }
+.wa-head > svg { color: #25d366; flex: none; }
+.wa-head > div { display: grid; flex: 1; }
+.wa-head small { color: var(--muted); font-size: 12.5px; }
+.wa-form { display: grid; gap: 10px; }
+.wa-steps { margin: 0; padding-inline-start: 18px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+.copy-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 13px; }
+.copy-row code { background: #fff; border: 1px solid var(--line, #e6e9ef); border-radius: 6px; padding: 6px 8px; overflow-x: auto; white-space: nowrap; }
