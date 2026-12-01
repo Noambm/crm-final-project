@@ -73,7 +73,7 @@
 | 1 | WF0 · Setup | Execute פעם אחת (שלב 1) |
 | 2 | WF99 · Error handler | **Publish** – ואז ב-Settings של כל workflow לבחור Error workflow = WF99 |
 | 3 | WF6 · Policies, WF7 · Products | Execute ידני (אחרי שיש מוצרים ב-Airtable). שוב אחרי כל restart של n8n |
-| 4 | WF1, WF3, WF4a, WF4b, WF5, WF8, WF9, WF10, WF13 | **Publish / Activate** |
+| 4 | WF1, WF3, WF4, WF16, WF5, WF8, WF9, WF10, WF13 | **Publish / Activate** |
 
 ## שלב 7 · האתר והאפליקציה (React, בסגנון monday)
 

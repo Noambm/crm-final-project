@@ -13,7 +13,7 @@
 - **3 סוכני AI**
   - **סוכן מנהל** – לבעלים בלבד (טלגרם #1 + צ'אט באפליקציה): הכנסות, חשבוניות פתוחות, לידים, יצירת משימות ומסמכי מס.
   - **סוכן שירות לקוחות** – טלגרם #2, אחרי קנייה: מזהה את הלקוח לפי הטלגרם ורואה את כל היסטוריית ההזמנות והחשבוניות שלו + RAG על המדיניות.
-  - **סוכן מכירות** – טלגרם #3: עונה על שאלות לפני קנייה, ממליץ, מושך מחיר ומלאי מדויקים, וסוגר הזמנה + חשבונית מס. בנוסף כותב ושולח מיילים קרים ללידים (WF4a) ובודק תשובות (WF4b).
+  - **סוכן מכירות** – טלגרם #3: עונה על שאלות לפני קנייה, ממליץ, מושך מחיר ומלאי מדויקים, וסוגר הזמנה + חשבונית מס. בנוסף כותב ושולח מיילים קרים ללידים (WF4) ובודק תשובות (WF4b).
 - **חנות מקוונת** (`#/shop`) – לקוח נרשם, מוסיף לסל ומזמין. כל רכישה עוברת ל-n8n (WF12) ויוצרת לקוח, הזמנה, חשבונית מס, **ליד לאיש המכירות**, משימת מעקב, עדכון מלאי, התראה בטלגרם למנהל ומייל אישור ללקוח.
 - **15 workflows ב-n8n** – אימות מסמכי מס, קליטת לידים, מכירות, RAG, הפקת PDF לדרייב, API לאפליקציה, וטיפול בשגיאות.
 - **RAG** על מסמך המדיניות (`docs/policies.md`) וקטלוג המוצרים, ב-Simple Vector Store של n8n עם embeddings רב-לשוניים.
@@ -43,21 +43,21 @@
 |---|----------|-------|---------|
 | 0 | Setup – Create Airtable tables | ידני | יוצר את 8 הטבלאות דרך Airtable Meta API |
 | 1 | Tax-doc validation → file queue | רשומה חדשה ב-Invoices | אימות, חישוב מע"מ, מספור רץ → Queued / Invalid + מייל |
-| 2 | WhatsApp channel | Webhook `/webhook/whatsapp` | אותו סוכן AI בוואטסאפ (מכירות + שירות) דרך WhatsApp Cloud API – פעיל לפי הגדרת הערוץ |
+| 2 | WhatsApp bot (sales + service) | Webhook `/webhook/whatsapp` | אותו סוכן AI בוואטסאפ (מכירות + שירות) דרך WhatsApp Cloud API – פעיל לפי הגדרת הערוץ |
 | 3 | Contact intake + dedupe | ליד חדש | נרמול שם/אימייל, זיהוי כפילויות → New / Duplicate / Invalid |
-| 4a | Sales agent – cold emails | כל 3 שעות | ליד אחד בכל ריצה → מייל אישי בעברית מ-AI → Contacted |
-| 4b | Sales agent – reply check | Gmail, כל 30 דק' | תשובה מליד → Replied + תקציר |
-| 5 | Customer service agent | טלגרם #2 | היסטוריית ההזמנות והחשבוניות של הלקוח + RAG + זיכרון שיחה |
+| 4 | Lead outreach emails (AI) | כל 3 שעות | ליד אחד בכל ריצה → מייל אישי בעברית מ-AI → Contacted |
+| 5 | Customer service bot – Telegram #2 | טלגרם #2 | היסטוריית ההזמנות והחשבוניות של הלקוח + RAG + זיכרון שיחה |
 | 6 | Policies → vector store | ידני | embedding של מסמך המדיניות |
 | 7 | Products → vector store | ידני | embedding של קטלוג המוצרים מ-Airtable |
 | 8 | Document → PDF → Google Drive | כל דקה | HTML RTL → Google Doc → PDF → Drive → PdfUrl → מייל ללקוח עם ה-PDF מצורף |
-| 9 | Manager agent (Telegram) | טלגרם #1 | בדיקת בעלים → סוכן המנהל |
-| 10 | Manager agent core | sub-workflow | הסוכן עצמו + כלי Airtable, מחשבון ו-RAG (משותף ל-WF9 ול-WF13) |
-| 11 | Sales agent (Telegram) | טלגרם #3 | שאלות לפני קנייה, מחיר ומלאי מ-Airtable, הזמנה + חשבונית מס |
+| 9 | Owner bot – Telegram #1 | טלגרם #1 | בדיקת בעלים → סוכן המנהל |
+| 10 | Manager AI brain (sub-workflow) | sub-workflow | הסוכן עצמו + כלי Airtable, מחשבון ו-RAG (משותף ל-WF9 ול-WF13) |
+| 11 | Sales bot – Telegram #3 | טלגרם #3 | שאלות לפני קנייה, מחיר ומלאי מ-Airtable, הזמנה + חשבונית מס |
 | 12 | Store API (online shop) | Webhook | קטלוג · הרשמה · רכישה → לקוח + הזמנה + חשבונית + ליד + משימה + מלאי + התראות · ההזמנות שלי |
 | 13 | App API (CRM webhook) | Webhook | list / create / update / delete / chat לאפליקציה |
 | 14 | Payment → receipt | כל דקה | חשבונית מס ששולמה → קבלה אוטומטית (PDF נשלח ללקוח דרך WF8) |
 | 15 | WhatsApp connection API | Webhook `/webhook/wa-connect` | חיבור/ניתוק וואטסאפ מהגדרות ה-CRM: בדיקה מול Meta ושמירה ב-Data table של n8n |
+| 16 | Gmail replies → lead status | Gmail, כל 30 דק' | תשובה מליד → Replied + תקציר (ההמשך של WF4) |
 | 99 | Error handler | Error Trigger | מייל לבעלים + שורה ב-ErrorLog |
 
 ## טיפול בשגיאות
@@ -65,7 +65,7 @@
 1. **Error workflow גלובלי (WF99)** – כל workflow שנכשל שולח מייל ל-`noambmai@gmail.com` עם שם ה-workflow, הצומת, ההודעה וקישור להרצה, ונרשם בטבלת ErrorLog (שמוצגת גם באפליקציה).
 2. **חשבונית לא תקינה (WF1)** – הרשומה מסומנת Invalid עם סיבת השגיאה, ונשלח מייל לבעלים.
 3. **הפקת מסמך נכשלה (WF8)** – העלאה לדרייב נכשלה → Status=Failed + מייל. ההמרה ל-PDF נכשלה → נשמר קישור ל-HTML (Issued (HTML)) במקום לעצור.
-4. **מייל ללידים נכשל (WF4a)** – הליד מסומן EmailFailed עם הסיבה, כדי שלא יישלח שוב בטעות.
+4. **מייל ללידים נכשל (WF4)** – הליד מסומן EmailFailed עם הסיבה, כדי שלא יישלח שוב בטעות.
 5. **הסוכן קרס (WF5 / WF9)** – הלקוח מקבל הודעת התנצלות; המנהל מקבל את הודעת השגיאה בטלגרם.
 6. **חנות (WF12)** – מחירים ומלאי מחושבים בשרת (הדפדפן לא יכול לשנות מחיר), מוצר שאזל → 409 עם הודעה ללקוח, שדות לא תקינים → 400. אין קבלת פרטי אשראי באתר.
 7. **API (WF13)** – מפתח שגוי → 401, פעולה לא מוכרת → 400, כשל ב-Airtable → 500 עם הודעה שהאפליקציה מציגה.
@@ -77,7 +77,7 @@
 לקוח באתר ──▶ WF12 ──▶ Customers (upsert לפי אימייל)
                    ├──▶ Orders (WEB-…, Channel = Online store)
                    ├──▶ Invoices (חשבונית מס) ──▶ WF1 (מע"מ + מספור) ──▶ WF8 (PDF לדרייב)
-                   ├──▶ Leads (Source = Online store) ──▶ WF3 ──▶ WF4a: מייל המשך אישי מסוכן המכירות
+                   ├──▶ Leads (Source = Online store) ──▶ WF3 ──▶ WF4: מייל המשך אישי מסוכן המכירות
                    ├──▶ Tasks (מעקב לאיש המכירות, עדיפות גבוהה)
                    ├──▶ Products (עדכון מלאי)
                    └──▶ טלגרם למנהל + מייל אישור ללקוח
@@ -116,7 +116,7 @@
 |---|---|
 | WF0 · הקמת טבלאות ![](docs/screenshots/wf00.png) | WF0b · נתוני דוגמה ![](docs/screenshots/wf00b.png) |
 | WF1 · אימות מסמכי מס ![](docs/screenshots/wf01.png) | WF3 · קליטת לידים ![](docs/screenshots/wf03.png) |
-| WF4a · מיילים קרים ![](docs/screenshots/wf04a.png) | WF4b · בדיקת תשובות ![](docs/screenshots/wf04b.png) |
+| WF4 · מיילים ללידים ![](docs/screenshots/wf04a.png) | WF16 · תשובות מ-Gmail ![](docs/screenshots/wf04b.png) |
 | WF5 · שירות לקוחות ![](docs/screenshots/wf05.png) | WF6 · מדיניות → RAG ![](docs/screenshots/wf06.png) |
 | WF7 · מוצרים → RAG ![](docs/screenshots/wf07.png) | WF8 · PDF לדרייב + מייל ללקוח ![](docs/screenshots/wf08.png) |
 | WF9 · בוט המנהל ![](docs/screenshots/wf09.png) | WF10 · סוכן המנהל ![](docs/screenshots/wf10.png) |
@@ -186,7 +186,7 @@ cd web && npm install && npm run dev
 - המאגר הווקטורי וזיכרון הסוכנים יושבים בזיכרון של n8n – אחרי restart מריצים שוב WF6 + WF7 (שדרוג מומלץ: Qdrant).
 - טריגרים של Airtable סורקים כל דקה ומסתמכים על שדה Created time.
 - מספור חשבוניות עלול להתנגש אם שתי חשבוניות נוצרות באותה דקה (WF1 ממספר את כל החבילה ביחד כדי לצמצם זאת).
-- WF4a שולח ליד אחד בכל הרצה, כדי שטעות לא תשלח עשרות מיילים.
+- WF4 שולח ליד אחד בכל הרצה, כדי שטעות לא תשלח עשרות מיילים.
 - קשרים בין טבלאות הם מפתחות טקסט (CUST-0001) ולא קישורי Airtable.
 - האפליקציה: משתמש אחד, בלי הרשאות; כתובת ה-Webhook והמפתח נשמרים רק ב-localStorage של הדפדפן ולא בקוד.
 - Google OAuth במצב Testing – הטוקן פג אחרי 7 ימים.

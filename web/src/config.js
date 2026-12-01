@@ -30,7 +30,7 @@ export const STATUSES = {
 export const BOARDS = {
   Leads: {
     icon: 'leads', title: 'לידים', primary: 'Name', primaryLabel: 'שם', group: 'Status',
-    sub: 'WF3 מסנן כפילויות · WF4a שולח מייל אישי · WF4b מזהה תשובות',
+    sub: 'WF3 מסנן כפילויות · WF4 שולח מייל אישי · WF16 מזהה תשובות',
     cols: [['Status', 'סטטוס', 'status'], ['Company', 'חברה', 'text'], ['Email', 'אימייל', 'email'], ['Phone', 'טלפון', 'text'],
       ['Source', 'מקור', 'text'], ['LastContacted', 'פנייה אחרונה', 'date'], ['Notes', 'הערות', 'text']]
   },

@@ -20,8 +20,8 @@
 | utility-check-airtable-schema | בדיקת מבנה הטבלאות |
 | wf01-tax-doc-validation | אימות מסמכי מס, מע"מ ומספור |
 | wf03-contact-intake-dedupe | קליטת לידים וסינון כפילויות |
-| wf04a-sales-agent-emails | מיילי מכירות (קרים / המשך אחרי רכישה) |
-| wf04b-sales-reply-check | זיהוי תשובות לידים ב-Gmail |
+| wf04-sales-agent-emails | מיילי מכירות (קרים / המשך אחרי רכישה) |
+| wf16-sales-reply-check | זיהוי תשובות לידים ב-Gmail |
 | wf05-customer-service-bot | בוט שירות לקוחות (טלגרם #2) |
 | wf06 / wf07 | RAG – מדיניות וקטלוג |
 | wf08-document-pdf-drive | PDF לדרייב + מייל ללקוח |
