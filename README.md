@@ -116,7 +116,7 @@
 |---|---|
 | WF0 · הקמת טבלאות ![](docs/screenshots/wf00.png) | WF0b · נתוני דוגמה ![](docs/screenshots/wf00b.png) |
 | WF1 · אימות מסמכי מס ![](docs/screenshots/wf01.png) | WF3 · קליטת לידים ![](docs/screenshots/wf03.png) |
-| WF4 · מיילים ללידים ![](docs/screenshots/wf04a.png) | WF16 · תשובות מ-Gmail ![](docs/screenshots/wf04b.png) |
+| WF4 · מיילים ללידים ![](docs/screenshots/wf04.png) | WF16 · תשובות מ-Gmail ![](docs/screenshots/wf16.png) |
 | WF5 · שירות לקוחות ![](docs/screenshots/wf05.png) | WF6 · מדיניות → RAG ![](docs/screenshots/wf06.png) |
 | WF7 · מוצרים → RAG ![](docs/screenshots/wf07.png) | WF8 · PDF לדרייב + מייל ללקוח ![](docs/screenshots/wf08.png) |
 | WF9 · בוט המנהל ![](docs/screenshots/wf09.png) | WF10 · סוכן המנהל ![](docs/screenshots/wf10.png) |
