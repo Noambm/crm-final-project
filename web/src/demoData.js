@@ -35,6 +35,7 @@ export const DEMO = {
   Invoices: [
     { id: id(), InvoiceNumber: 'TAX-1004', DocType: 'חשבונית מס', CustomerId: 'CUST-0001', CustomerName: 'רונית שגיא', Description: '2 × MacBook Air M3', Amount: 10152.54, VatAmount: 1827.46, Total: 11980, Status: 'Issued', IssueDate: d(0), PdfUrl: 'https://drive.google.com' },
     { id: id(), InvoiceNumber: 'TAX-1005', DocType: 'חשבונית מס', CustomerId: 'CUST-0002', CustomerName: 'אלון גבאי', Description: 'מסכי Dell', Amount: 2355.93, VatAmount: 424.07, Total: 2780, Status: 'Issued', IssueDate: d(0), PdfUrl: 'https://drive.google.com' },
+    { id: id(), InvoiceNumber: 'TAX-1007', DocType: 'חשבונית מס', CustomerId: 'CUST-0003', CustomerName: 'שירה נחום', Description: '3 × MacBook Air M3', Amount: 15228.81, VatAmount: 2741.19, Total: 17970, Status: 'Failed', IssueDate: d(0) },
     { id: id(), InvoiceNumber: 'TAX-1006', DocType: 'חשבונית מס', CustomerId: 'CUST-0002', CustomerName: 'אלון גבאי', Description: 'אוזניות Sony', Amount: 1177.97, VatAmount: 212.03, Total: 1390, Status: 'Queued', IssueDate: d(0) },
     { id: id(), InvoiceNumber: 'REC-1002', DocType: 'קבלה', CustomerId: 'CUST-0003', CustomerName: 'שירה נחום', Description: 'תשלום רמקול', Amount: 450, VatAmount: 0, Total: 450, Status: 'Issued', IssueDate: d(1), PdfUrl: 'https://drive.google.com' },
     { id: id(), InvoiceNumber: 'TAX-1003', DocType: 'חשבונית מס', CustomerId: 'CUST-0001', CustomerName: 'רונית שגיא', Description: 'מסכים ומקלדות', Amount: 5000, VatAmount: 900, Total: 5900, Status: 'Issued', IssueDate: d(2) },

@@ -612,3 +612,11 @@ tr:hover .del { opacity: 1; }
 .copy-row code { background: #fff; border: 1px solid var(--line, #e6e9ef); border-radius: 6px; padding: 6px 8px; overflow-x: auto; white-space: nowrap; }
 
 .dt.late { color: #df2f4a; font-weight: 600; }
+
+/* Stuck tax documents – manager alert */
+.alert-bar { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: #ffeef0; color: #a5122a; border: 1px solid #f7c4cc; text-decoration: none; font-size: 14px; }
+.alert-bar b { font-weight: 700; }
+.alert-bar span { color: #6b3a42; }
+.alert-bar:hover { background: #ffe3e7; }
+.panel.danger { box-shadow: 0 0 0 2px #f7c4cc, var(--shadow-sm); }
+.panel .hint { margin: 10px 0 0; font-size: 12px; color: var(--muted, #676879); }

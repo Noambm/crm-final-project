@@ -5,6 +5,15 @@ import Icon from './Icon.jsx';
 const TABLES = ['Invoices', 'Leads', 'Tasks', 'Orders', 'Tickets'];
 const HE_MONTHS = ['ינו׳', 'פבר׳', 'מרץ', 'אפר׳', 'מאי', 'יוני', 'יולי', 'אוג׳', 'ספט׳', 'אוק׳', 'נוב׳', 'דצמ׳'];
 const isIssued = (i) => String(i.Status || '').startsWith('Issued') || i.Status === 'Paid';
+// A tax document is "stuck" when its PDF failed, it failed validation, or it has waited over 15 minutes in Draft / Queued
+const ageMin = (i) => { const t = Date.parse(i.Created || i.createdTime || ''); return Number.isNaN(t) ? 0 : (Date.now() - t) / 60000; };
+const isStuck = (i) => ['Failed', 'Invalid'].includes(i.Status) || (['Draft', 'Queued'].includes(i.Status) && ageMin(i) > 15);
+const stuckReason = (i) => {
+  if (i.Status === 'Failed') return 'הפקת ה-PDF נכשלה';
+  if (i.Status === 'Invalid') return 'לא עבר בדיקת תקינות';
+  const h = Math.floor(ageMin(i) / 60);
+  return 'ממתין ' + (h >= 1 ? `${h} שע׳` : `${Math.round(ageMin(i))} דק׳`) + (i.Status === 'Queued' ? ' בתור להפקה' : ' כטיוטה');
+};
 
 export default function Dashboard({ load, data, notify, onRefresh }) {
   const [error, setError] = useState(null);
@@ -27,6 +36,13 @@ export default function Dashboard({ load, data, notify, onRefresh }) {
 
       {error ? <div className="empty error">⚠️ {error}</div> : !m ? <div className="kpis">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="kpi sk" />)}</div> : (
         <>
+          {m.stuckDocs.length > 0 && (
+            <a className="alert-bar" href="#stuck-docs">
+              <Icon name="file" size={18} />
+              <b>{m.stuckDocs.length === 1 ? 'מסמך מס אחד לא הונפק' : `${m.stuckDocs.length} מסמכי מס לא הונפקו`}</b>
+              <span>הלקוח עוד לא קיבל PDF – פרטים בפאנל למטה</span>
+            </a>
+          )}
           <section className="kpis">
             <Kpi color={C.green} icon="invoices" label="הכנסות החודש" value={money(m.monthRev) || '₪0'} delta={m.delta} note="לעומת החודש הקודם" />
             <Kpi color={C.orange} icon="file" label="חשבוניות פתוחות" value={m.openInv.length} note={money(m.openSum) + ' ממתינים לתשלום'} />
@@ -79,6 +95,20 @@ export default function Dashboard({ load, data, notify, onRefresh }) {
                 </ul>
               ) : <div className="empty small">אין תלונות פתוחות 🎉</div>}
             </div>
+            <div className={'panel' + (m.stuckDocs.length ? ' danger' : '')} id="stuck-docs">
+              <div className="panel-head"><h3>מסמכים שלא הונפקו</h3><a href="#/app/Invoices" className="link">לבורד ←</a></div>
+              {m.stuckDocs.length ? (
+                <>
+                  <ul className="list">
+                    {m.stuckDocs.slice(0, 6).map((i) => {
+                      const s = statusInfo('Invoices', i.Status);
+                      return <li key={i.id}><b className="mono">{i.InvoiceNumber || '—'}</b><span className="grow">{i.CustomerName || i.CustomerId}<small className="muted"> · {stuckReason(i)}</small></span><i className="pill" style={{ background: s.color }}>{s.label}</i></li>;
+                    })}
+                  </ul>
+                  <p className="hint">לתיקון: בבורד מסמכי המס משנים את הסטטוס ל״בהפקה״ – המסמך מופק מחדש תוך דקה.</p>
+                </>
+              ) : <div className="empty small">כל המסמכים הונפקו ✅</div>}
+            </div>
             <div className="panel">
               <div className="panel-head"><h3>מסמכים אחרונים</h3><a href="#/app/Invoices" className="link">לבורד ←</a></div>
               <ul className="list">
@@ -119,6 +149,7 @@ function metrics(data) {
     activeOrders: orders.filter((o) => !['Delivered', 'Cancelled'].includes(o.Status)).length,
     invByStatus, openTickets, breached: openTickets.filter((t) => t.SlaStatus === 'Breached').length, atRisk: openTickets.filter((t) => t.SlaStatus === 'At risk').length,
     slaMet: closedT.length ? Math.round((closedT.filter((t) => t.SlaStatus === 'Met').length / closedT.length) * 100) : 100,
+    stuckDocs: inv.filter(isStuck).sort((a, b) => ageMin(b) - ageMin(a)),
     recent: [...inv].filter((i) => i.InvoiceNumber).sort((a, b) => String(b.IssueDate).localeCompare(String(a.IssueDate))).slice(0, 5)
   };
 }
