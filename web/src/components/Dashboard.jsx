@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { STATUSES, statusInfo, money, fdate, todayISO, C } from '../config.js';
 import Icon from './Icon.jsx';
 
-const TABLES = ['Invoices', 'Leads', 'Tasks', 'Orders'];
+const TABLES = ['Invoices', 'Leads', 'Tasks', 'Orders', 'Tickets'];
 const HE_MONTHS = ['ינו׳', 'פבר׳', 'מרץ', 'אפר׳', 'מאי', 'יוני', 'יולי', 'אוג׳', 'ספט׳', 'אוק׳', 'נוב׳', 'דצמ׳'];
 const isIssued = (i) => String(i.Status || '').startsWith('Issued') || i.Status === 'Paid';
 
@@ -25,13 +25,14 @@ export default function Dashboard({ load, data, notify, onRefresh }) {
         <div className="toolbar"><button className="btn ghost" onClick={() => { onRefresh(); notify('הנתונים רועננו'); }}><Icon name="refresh" size={16} /> רענון</button></div>
       </header>
 
-      {error ? <div className="empty error">⚠️ {error}</div> : !m ? <div className="kpis">{[0, 1, 2, 3].map((i) => <div key={i} className="kpi sk" />)}</div> : (
+      {error ? <div className="empty error">⚠️ {error}</div> : !m ? <div className="kpis">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="kpi sk" />)}</div> : (
         <>
           <section className="kpis">
             <Kpi color={C.green} icon="invoices" label="הכנסות החודש" value={money(m.monthRev) || '₪0'} delta={m.delta} note="לעומת החודש הקודם" />
             <Kpi color={C.orange} icon="file" label="חשבוניות פתוחות" value={m.openInv.length} note={money(m.openSum) + ' ממתינים לתשלום'} />
             <Kpi color={C.blue} icon="leads" label="לידים חדשים" value={m.byStatus.New || 0} note={`${m.leads} לידים · ${m.conv}% המרה`} />
             <Kpi color={C.purple} icon="tasks" label="משימות להיום" value={m.todayTasks.length} note={`${m.activeOrders} הזמנות פעילות`} />
+            <Kpi color={m.breached ? C.red : C.teal} icon="ticket" label="תלונות פתוחות" value={m.openTickets.length} note={m.breached ? `${m.breached} בחריגת SLA · ${m.atRisk} בסיכון` : `${m.atRisk} בסיכון · ${m.slaMet}% עמדו ביעד`} />
           </section>
 
           <section className="dash-grid">
@@ -68,6 +69,17 @@ export default function Dashboard({ load, data, notify, onRefresh }) {
               ) : <div className="empty small">אין משימות פתוחות להיום 🎉</div>}
             </div>
             <div className="panel">
+              <div className="panel-head"><h3>תלונות פתוחות · SLA</h3><a href="#/app/Tickets" className="link">לבורד ←</a></div>
+              {m.openTickets.length ? (
+                <ul className="list">
+                  {[...m.openTickets].sort((a, b) => String(a.SlaDue || '9').localeCompare(String(b.SlaDue || '9'))).slice(0, 6).map((t) => {
+                    const s = statusInfo('Sla', t.SlaStatus); const p = statusInfo('Priority', t.Priority);
+                    return <li key={t.id}><span className="dotc" style={{ background: p.color }} title={p.label} /><span className="grow">{t.Subject}<small className="muted"> · {t.CustomerName}</small></span><i className="pill" style={{ background: s.color }}>{s.label}</i></li>;
+                  })}
+                </ul>
+              ) : <div className="empty small">אין תלונות פתוחות 🎉</div>}
+            </div>
+            <div className="panel">
               <div className="panel-head"><h3>מסמכים אחרונים</h3><a href="#/app/Invoices" className="link">לבורד ←</a></div>
               <ul className="list">
                 {m.recent.map((i) => {
@@ -84,7 +96,9 @@ export default function Dashboard({ load, data, notify, onRefresh }) {
 }
 
 function metrics(data) {
-  const inv = data.Invoices, leads = data.Leads, tasks = data.Tasks, orders = data.Orders;
+  const inv = data.Invoices, leads = data.Leads, tasks = data.Tasks, orders = data.Orders, tickets = data.Tickets || [];
+  const openTickets = tickets.filter((t) => !['Resolved', 'Closed'].includes(t.Status));
+  const closedT = tickets.filter((t) => ['Met', 'Breached'].includes(t.SlaStatus) && ['Resolved', 'Closed'].includes(t.Status));
   const today = todayISO();
   const months = [];
   for (let k = 5; k >= 0; k -= 1) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); months.push(d.toISOString().slice(0, 7)); }
@@ -103,7 +117,8 @@ function metrics(data) {
     conv: leads.length ? Math.round(((byStatus.Won || 0) / leads.length) * 100) : 0,
     todayTasks: tasks.filter((t) => t.Status !== 'Done' && (!t.DueDate || String(t.DueDate).slice(0, 10) <= today)),
     activeOrders: orders.filter((o) => !['Delivered', 'Cancelled'].includes(o.Status)).length,
-    invByStatus,
+    invByStatus, openTickets, breached: openTickets.filter((t) => t.SlaStatus === 'Breached').length, atRisk: openTickets.filter((t) => t.SlaStatus === 'At risk').length,
+    slaMet: closedT.length ? Math.round((closedT.filter((t) => t.SlaStatus === 'Met').length / closedT.length) * 100) : 100,
     recent: [...inv].filter((i) => i.InvoiceNumber).sort((a, b) => String(b.IssueDate).localeCompare(String(a.IssueDate))).slice(0, 5)
   };
 }

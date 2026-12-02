@@ -258,7 +258,7 @@ tr:hover .del { opacity: 1; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
 /* ============ dashboard ============ */
-.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
 .kpi { background: #fff; border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow-sm); position: relative; overflow: hidden; }
 .kpi::after { content: ''; position: absolute; width: 120px; height: 120px; border-radius: 50%; background: var(--c); opacity: .07; left: -30px; top: -40px; }
 .kpi-top { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
@@ -610,3 +610,5 @@ tr:hover .del { opacity: 1; }
 .wa-steps { margin: 0; padding-inline-start: 18px; font-size: 13px; color: var(--muted); line-height: 1.7; }
 .copy-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 13px; }
 .copy-row code { background: #fff; border: 1px solid var(--line, #e6e9ef); border-radius: 6px; padding: 6px 8px; overflow-x: auto; white-space: nowrap; }
+
+.dt.late { color: #df2f4a; font-weight: 600; }

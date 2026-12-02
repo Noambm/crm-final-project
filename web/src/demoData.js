@@ -62,6 +62,12 @@ export const DEMO = {
     { id: id(), Title: 'לחדש OAuth של Google ב-n8n', Status: 'Stuck', Priority: 'Medium', Assignee: 'נעם' },
     { id: id(), Title: 'להריץ WF7 אחרי עדכון קטלוג', Status: 'Done', Priority: 'Low', Assignee: 'נעם' }
   ],
+  Tickets: [
+    { id: id(), TicketId: 'TKT-DEMO-01', Subject: 'אוזניות Sony – צד שמאל לא עובד', Status: 'Replacement sent', SlaStatus: 'On track', Priority: 'High', Channel: 'Email', Category: 'Defect', CustomerName: 'אלון גבאי', OrderId: 'ORD-1002', Product: 'אוזניות Sony WH-1000XM5', Resolution: 'Replacement', ReplacementSKU: 'SNY-XM5', ReplacementQty: 1, StockUpdated: true, Owner: 'נעם', SlaDue: new Date(Date.now() + 2 * 3600e3).toISOString() },
+    { id: id(), TicketId: 'TKT-DEMO-02', Subject: 'המשלוח מתעכב', Status: 'In progress', SlaStatus: 'Breached', Priority: 'Medium', Channel: 'Telegram', Category: 'Delivery', CustomerName: 'שירה נחום', OrderId: 'ORD-1003', Product: 'JBL Flip 6', Owner: 'נעם', SlaDue: new Date(Date.now() - 6 * 3600e3).toISOString() },
+    { id: id(), TicketId: 'TKT-DEMO-03', Subject: 'חויבתי פעמיים', Status: 'New', SlaStatus: 'At risk', Priority: 'High', Channel: 'Telegram', Category: 'Billing', CustomerName: 'רונית שגיא', OrderId: 'ORD-1001', SlaDue: new Date(Date.now() + 40 * 60e3).toISOString() },
+    { id: id(), TicketId: 'TKT-DEMO-04', Subject: 'איך מחברים את המסך ב-USB-C', Status: 'Resolved', SlaStatus: 'Met', Priority: 'Low', Channel: 'CRM', Category: 'Service', CustomerName: 'אלון גבאי', Resolution: 'Explanation', SlaDue: new Date(Date.now() - 48 * 3600e3).toISOString() }
+  ],
   Suppliers: [],
   ErrorLog: [
     { id: id(), Workflow: 'WF8 · Document → PDF → Google Drive', Node: 'Upload HTML to Drive', Message: 'דוגמה: The provided authorization grant is invalid or expired', Mode: 'trigger', ExecutionUrl: 'https://n8n-noam.duckdns.org', createdTime: d(0) }

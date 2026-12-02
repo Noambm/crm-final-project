@@ -58,6 +58,8 @@
 | 14 | Payment → receipt | כל דקה | חשבונית מס ששולמה → קבלה אוטומטית (PDF נשלח ללקוח דרך WF8) |
 | 15 | WhatsApp connection API | Webhook `/webhook/wa-connect` | חיבור/ניתוק וואטסאפ מהגדרות ה-CRM: בדיקה מול Meta ושמירה ב-Data table של n8n |
 | 16 | Gmail replies → lead status | Gmail, כל 30 דק' | תשובה מליד → Replied + תקציר (ההמשך של WF4) |
+| 17 | Complaint emails → tickets | Gmail, כל 5 דק' | סוכן AI מזהה תלונה → קריאה ב-Tickets עם SLA → מייל אישור ללקוח + התראה לבעלים |
+| 18 | Ticket SLA monitor + replacements | כל 5 דק' | On track / At risk / Breached + התראה ומשימה · החלפה מאושרת → הורדת מלאי + הזמנת החלפה |
 | 99 | Error handler | Error Trigger | מייל לבעלים + שורה ב-ErrorLog |
 
 ## טיפול בשגיאות
@@ -114,14 +116,18 @@
 ### n8n
 | | |
 |---|---|
-| WF0 · הקמת טבלאות ![](docs/screenshots/wf00.png) | WF0b · נתוני דוגמה ![](docs/screenshots/wf00b.png) |
-| WF1 · אימות מסמכי מס ![](docs/screenshots/wf01.png) | WF3 · קליטת לידים ![](docs/screenshots/wf03.png) |
-| WF4 · מיילים ללידים ![](docs/screenshots/wf04.png) | WF16 · תשובות מ-Gmail ![](docs/screenshots/wf16.png) |
-| WF5 · שירות לקוחות ![](docs/screenshots/wf05.png) | WF6 · מדיניות → RAG ![](docs/screenshots/wf06.png) |
-| WF7 · מוצרים → RAG ![](docs/screenshots/wf07.png) | WF8 · PDF לדרייב + מייל ללקוח ![](docs/screenshots/wf08.png) |
-| WF9 · בוט המנהל ![](docs/screenshots/wf09.png) | WF10 · סוכן המנהל ![](docs/screenshots/wf10.png) |
+| WF0 · הקמת טבלאות ![](docs/screenshots/wf00.png) | WF0b · נתוני דמו ![](docs/screenshots/wf00b.png) |
+| WF0c · עדכון סכמה ![](docs/screenshots/wf00c.png) | Utility · בדיקת סכמה ![](docs/screenshots/util-schema.png) |
+| WF1 · אימות מסמכי מס ![](docs/screenshots/wf01.png) | WF2 · בוט וואטסאפ ![](docs/screenshots/wf02.png) |
+| WF3 · קליטת לידים ![](docs/screenshots/wf03.png) | WF4 · מיילים ללידים ![](docs/screenshots/wf04.png) |
+| WF5 · בוט שירות לקוחות ![](docs/screenshots/wf05.png) | WF6 · מדיניות → RAG ![](docs/screenshots/wf06.png) |
+| WF7 · מוצרים → RAG ![](docs/screenshots/wf07.png) | WF8 · PDF לדרייב + מייל וטלגרם ![](docs/screenshots/wf08.png) |
+| WF9 · בוט הבעלים ![](docs/screenshots/wf09.png) | WF10 · מוח ה-AI של המנהל ![](docs/screenshots/wf10.png) |
 | WF11 · בוט המכירות ![](docs/screenshots/wf11.png) | WF12 · API לחנות ![](docs/screenshots/wf12.png) |
-| WF13 · App API ![](docs/screenshots/wf13.png) | WF99 · Error handler ![](docs/screenshots/wf99.png) |
+| WF13 · App API ![](docs/screenshots/wf13.png) | WF14 · תשלום → קבלה ![](docs/screenshots/wf14.png) |
+| WF15 · חיבור וואטסאפ ![](docs/screenshots/wf15.png) | WF16 · תשובות מ-Gmail ![](docs/screenshots/wf16.png) |
+| WF17 · תלונות במייל ![](docs/screenshots/wf17.png) | WF18 · SLA והחלפות ![](docs/screenshots/wf18.png) |
+| WF99 · Error handler ![](docs/screenshots/wf99.png) |  |
 
 ## מבנה הריפו
 
@@ -139,6 +145,21 @@ docs/SETUP.md           ← מדריך הקמה מלא (Airtable, טלגרם, Go
 schema/schema.json      ← מבנה 8 הטבלאות
 scripts/sanitize-workflows.sh ← מסיר מפתחות לפני push
 ```
+
+## טיפול בתלונות ותקלות לקוחות (SLA + החלפות)
+
+```
+בוט השירות (WF5) ── open_complaint ──┐
+מייל מלקוח ── WF17 (AI מסווג) ───────┼──▶ Airtable · Tickets ──▶ WF18 כל 5 דק׳ ──▶ SLA: בזמן / בסיכון / חריגה
+CRM ── "פריט חדש" בבורד התלונות ─────┘                          └─▶ החלפה מאושרת ──▶ מלאי ↓ · הזמנת RPL-… · מייל ללקוח
+```
+
+- **פתיחה:** הלקוח כותב לבוט השירות בטלגרם, והסוכן מברר את ההזמנה והבעיה ופותח קריאה (`TKT-…`), או שולח מייל ו-WF17 מזהה שזו תלונה, פותח קריאה ושולח אישור עם מספר הקריאה. אפשר גם לפתוח ידנית ב-CRM.
+- **SLA לפי עדיפות:** דחוף 4 שעות · רגיל 24 שעות · נמוך 72 שעות. WF18 מעדכן `SlaStatus`: בזמן → בסיכון (פחות מ-25% מהזמן) → חריגה, שולח התראה לבעלים בטלגרם ובחריגה פותח משימה דחופה. כשסוגרים קריאה נקבע אם עמדה ביעד (Met) ונשמר `ResolvedAt`.
+- **החלפה ומלאי:** בקריאה מסמנים פתרון "Replacement", מק״ט וכמות, ומשנים סטטוס ל-"החלפה אושרה". WF18 בודק מלאי, מוריד אותו, יוצר הזמנת החלפה `RPL-…` בסכום ₪0, מעדכן את הקריאה ל-"החלפה נשלחה" ומודיע ללקוח. אין מלאי – התראה, והקריאה ממתינה.
+- **מעקב:** הלקוח שואל את הבוט "מה עם התלונה שלי?" (`my_tickets`), הבעלים שואל את סוכן המנהל (`search_tickets`), ובדשבורד יש כרטיס "תלונות פתוחות" עם חריגות SLA.
+
+![Tickets board](docs/screenshots/app-tickets.png)
 
 ## ערוץ התקשורת עם לקוחות – טלגרם / וואטסאפ / שניהם
 
@@ -165,7 +186,7 @@ WF15 בודק אותם מול `graph.facebook.com` ושומר אותם ב-Data t
 
 ## מודל הנתונים
 
-8 טבלאות (`schema/schema.json`): Customers, Leads, Products, Orders, Invoices, Tasks, Suppliers, ErrorLog – ועוד טבלת **Settings** (Key / Value) להגדרות שנערכות מהאפליקציה.
+8 טבלאות (`schema/schema.json`): Customers, Leads, Products, Orders, Invoices, Tasks, Suppliers, ErrorLog – ועוד טבלת **Settings** (Key / Value) להגדרות שנערכות מהאפליקציה, וטבלת **Tickets** לתלונות ותקלות לקוחות.
 **החלטת תכנון:** במקום שלוש טבלאות נפרדות (Invoices / TaxInvoices / Receipts) יש טבלת **Invoices** אחת עם שדה **DocType** (חשבונית / חשבונית מס / קבלה).
 כך יש טריגר אחד, תבנית אחת ומספור רץ נפרד לכל סוג (INV / TAX / REC) – פשוט יותר לתחזוקה ולהצגה באפליקציה.
 שדה `Created` (Created time) נדרש רק ב-**Invoices** וב-**Leads**, כי רק עליהן יש טריגרים של Airtable.

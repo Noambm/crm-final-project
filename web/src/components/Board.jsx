@@ -144,6 +144,8 @@ function Cell({ table, row, field, type, readOnly, onSave }) {
     const t = type === 'priority' ? 'Priority' : table;
     return <StatusCell table={t} value={v} onSave={readOnly ? null : onSave} />;
   }
+  if (type === 'sla') return <StatusCell table="Sla" value={v} onSave={null} />;
+  if (type === 'datetime') return <span className={'dt' + (row.SlaStatus === 'Breached' ? ' late' : '')}>{v ? new Date(v).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span>;
   if (type === 'link') return v ? <a className="doc-link" href={v} target="_blank" rel="noreferrer"><Icon name="file" size={15} /> פתיחה</a> : null;
   if (type === 'checkbox') return (
     <button className={`check ${v ? 'on' : ''}`} disabled={readOnly} onClick={() => onSave(!v)} aria-label={v ? 'כן' : 'לא'}>{v && <Icon name="check" size={14} />}</button>
@@ -209,7 +211,7 @@ function EditableCell({ value, type, onSave }) {
 function Kanban({ table, groups, save, onAdd }) {
   const b = BOARDS[table];
   const [over, setOver] = useState(null);
-  const sub = b.cols.filter(([f, , t]) => f !== b.group && ['money', 'text', 'email', 'date', 'priority'].includes(t.split(':')[0])).slice(0, 3);
+  const sub = b.cols.filter(([f, , t]) => f !== b.group && ['money', 'text', 'email', 'date', 'priority', 'sla'].includes(t.split(':')[0])).slice(0, 3);
   return (
     <div className="kanban">
       {groups.map((g) => (
@@ -229,7 +231,7 @@ function Kanban({ table, groups, save, onAdd }) {
                 {sub.map(([f, label, t]) => r[f] ? (
                   <div key={f} className="k-meta">
                     <span>{label}</span>
-                    {t === 'priority' ? <i className="pill" style={{ background: statusInfo('Priority', r[f]).color }}>{statusInfo('Priority', r[f]).label}</i>
+                    {t === 'priority' || t === 'sla' ? <i className="pill" style={{ background: statusInfo(t === 'sla' ? 'Sla' : 'Priority', r[f]).color }}>{statusInfo(t === 'sla' ? 'Sla' : 'Priority', r[f]).label}</i>
                       : <b>{t === 'money' ? money(r[f]) : t === 'date' ? fdate(r[f]) : r[f]}</b>}
                   </div>
                 ) : null)}

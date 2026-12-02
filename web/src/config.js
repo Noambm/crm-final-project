@@ -22,6 +22,11 @@ export const STATUSES = {
     Shipped: st('נשלחה', C.purple), Delivered: st('נמסרה', C.green), Cancelled: st('בוטלה', C.dark)
   },
   Tasks: { Todo: st('לביצוע', C.grey), 'To Do': st('לביצוע', C.grey), Doing: st('בעבודה', C.orange), Stuck: st('תקוע', C.red), Done: st('בוצע', C.green) },
+  Tickets: {
+    New: st('חדשה', C.blue), 'In progress': st('בטיפול', C.orange), 'Waiting for customer': st('ממתין ללקוח', C.purple),
+    'Replacement approved': st('החלפה אושרה', C.pink), 'Replacement sent': st('החלפה נשלחה', C.teal), Resolved: st('נפתרה', C.green), Closed: st('נסגרה', C.dark)
+  },
+  Sla: { 'On track': st('בזמן', C.green), 'At risk': st('בסיכון', C.orange), Breached: st('חריגה', C.red), Met: st('עמד ביעד', C.teal) },
   Customers: { Active: st('פעיל', C.green), VIP: st('VIP', C.purple), Inactive: st('לא פעיל', C.grey) },
   Priority: { High: st('גבוהה', C.red), Medium: st('בינונית', C.orange), Low: st('נמוכה', C.blue) }
 };
@@ -45,6 +50,16 @@ export const BOARDS = {
     sub: 'מעקב הזמנות מהקליטה ועד המסירה',
     cols: [['Status', 'סטטוס', 'status'], ['CustomerId', 'לקוח', 'text'], ['Product', 'מוצר', 'text'], ['Quantity', 'כמות', 'number'],
       ['Total', 'סכום', 'money'], ['OrderDate', 'תאריך', 'date']]
+  },
+  Tickets: {
+    icon: 'ticket', title: 'תלונות ותקלות', primary: 'Subject', primaryLabel: 'נושא', group: 'Status',
+    sub: 'נפתחות מבוט השירות (WF5) וממיילים (WF17) · WF18 עוקב אחרי SLA ומוריד מלאי כשמאשרים החלפה',
+    cols: [['Status', 'סטטוס', 'status'], ['SlaStatus', 'SLA', 'sla', true], ['Priority', 'עדיפות', 'priority'], ['SlaDue', 'יעד טיפול', 'datetime', true],
+      ['TicketId', 'מס׳ קריאה', 'text', true], ['CustomerName', 'לקוח', 'text'], ['Channel', 'ערוץ', 'select:Telegram|Email|WhatsApp|CRM'],
+      ['Category', 'קטגוריה', 'select:Defect|Delivery|Billing|Service|Other'], ['OrderId', 'הזמנה', 'text'], ['Product', 'מוצר', 'text'],
+      ['Resolution', 'פתרון', 'select:Replacement|Refund|Repair|Explanation|None'], ['ReplacementSKU', 'מק״ט להחלפה', 'text'],
+      ['ReplacementQty', 'כמות', 'number'], ['StockUpdated', 'מלאי עודכן', 'checkbox', true], ['Owner', 'אחראי', 'text'],
+      ['Email', 'אימייל', 'email'], ['Description', 'תיאור', 'text'], ['Notes', 'הערות', 'text']]
   },
   Invoices: {
     icon: 'invoices', title: 'מסמכי מס', primary: 'InvoiceNumber', primaryLabel: 'מס׳ מסמך', primaryReadOnly: true, group: 'Status',
@@ -80,7 +95,8 @@ export const DEFAULTS = (table) => {
     Leads: { Status: 'New', Source: 'CRM App' },
     Tasks: { Status: 'Todo', Priority: 'Medium' },
     Orders: { Status: 'New', OrderDate: today },
-    Customers: { Status: 'Active' }
+    Customers: { Status: 'Active' },
+    Tickets: { Status: 'New', Priority: 'Medium', Channel: 'CRM', Category: 'Other', OpenedAt: new Date().toISOString() }
   }[table] || {};
 };
 

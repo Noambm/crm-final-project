@@ -11,9 +11,9 @@ const AGENTS = [
     q: 'מה ההכנסות החודש?', a: 'ההכנסות בנובמבר: ₪14,760 מ-2 חשבוניות מס. עוד ₪1,390 בהפקה.'
   },
   {
-    icon: 'telegram', color: C.blue, name: 'סוכן שירות לקוחות', where: 'טלגרם #2 · אחרי קנייה', wf: 'WF5 · RAG',
-    text: 'מזהה את הלקוח לפי חשבון הטלגרם ורואה את כל היסטוריית ההזמנות והחשבוניות שלו. עונה על סטטוס, החזרות ואחריות – רק מהנתונים ומהמדיניות.',
-    q: 'איפה ההזמנה שלי?', a: 'ההזמנה ORD-251129 (Sony XM5) נשלחה ב-29/11 ✓ החשבונית: TAX-1007 (PDF).'
+    icon: 'telegram', color: C.blue, name: 'סוכן שירות לקוחות', where: 'טלגרם #2 · אחרי קנייה', wf: 'WF5 · WF18',
+    text: 'מזהה את הלקוח לפי חשבון הטלגרם ורואה את ההזמנות והחשבוניות שלו. פותח קריאת שירות על תקלה, נותן מספר מעקב וזמן טיפול (SLA), ועונה על סטטוס התלונה.',
+    q: 'האוזניות שקניתי הפסיקו לעבוד', a: 'פתחתי קריאה TKT-261202-1104 (עדיפות דחופה) – נציג יטפל תוך 4 שעות, ואם צריך – החלפה מהמלאי 🔁'
   },
   {
     icon: 'mail', color: C.orange, name: 'סוכן המכירות', where: 'טלגרם #3 · Gmail', wf: 'WF11 + WF4 + WF16',
@@ -53,6 +53,8 @@ const WORKFLOWS = [
   ['14', 'תשלום → קבלה', 'כל דקה', 'חשבונית מס ששולמה → קבלה אוטומטית ללקוח'],
   ['15', 'חיבור וואטסאפ', 'Webhook', 'מההגדרות ב-CRM · בדיקה מול Meta · שמירה בתוך n8n'],
   ['16', 'תשובות מ-Gmail', 'Gmail · 30 דק׳', 'מי הגיב ל-WF4 → Replied + תקציר'],
+  ['17', 'תלונות במייל', 'Gmail · 5 דק׳', 'AI מזהה תלונה → קריאת שירות + אישור ללקוח'],
+  ['18', 'SLA והחלפות', 'כל 5 דק׳', 'בזמן / בסיכון / חריגה · החלפה → עדכון מלאי'],
   ['99', 'מטפל שגיאות', 'Error Trigger', 'מייל לבעלים + יומן ErrorLog']
 ];
 
@@ -97,13 +99,13 @@ export default function Landing() {
           <div className="hero-copy">
             <span className="eyebrow"><Icon name="sparkles" size={15} /> פרויקט גמר · הטמעת בינה מלאכותית</span>
             <h1>ה-CRM שממשיך לעבוד <span className="grad">גם כשאתה לא</span></h1>
-            <p>מערכת ERP חכמה לעסק אלקטרוניקה ישראלי: ארבעה סוכני AI, 18 אוטומציות ב-n8n, טלגרם ווואטסאפ, חנות מקוונת, RAG בעברית וחוקי מע״מ ישראליים – עם ממשק ניהול בסגנון monday.</p>
+            <p>מערכת ERP חכמה לעסק אלקטרוניקה ישראלי: ארבעה סוכני AI, 20 אוטומציות ב-n8n, טיפול בתלונות עם SLA, טלגרם ווואטסאפ, חנות מקוונת, RAG בעברית וחוקי מע״מ ישראליים – עם ממשק ניהול בסגנון monday.</p>
             <div className="hero-cta">
               <a className="btn primary lg" href="#/app/dashboard">לפתוח את ה-CRM <Icon name="back" size={18} /></a>
               <a className="btn glass lg" href="#/shop"><Icon name="cart" size={18} /> לחנות המקוונת</a>
             </div>
             <dl className="stats">
-              <div><dt>18</dt><dd>אוטומציות n8n</dd></div>
+              <div><dt>20</dt><dd>אוטומציות n8n</dd></div>
               <div><dt>3</dt><dd>סוכני AI</dd></div>
               <div><dt>8</dt><dd>טבלאות Airtable</dd></div>
               <div><dt>18%</dt><dd>מע״מ אוטומטי</dd></div>
@@ -146,7 +148,7 @@ export default function Landing() {
       </section>
 
       <section className="sec" id="workflows">
-        <div className="sec-head"><span className="kicker">n8n</span><h2>18 אוטומציות שמריצות את העסק</h2><p>כל workflow מתחיל בפתק שמסביר מה הוא עושה, וכולם מחוברים למטפל שגיאות אחד.</p></div>
+        <div className="sec-head"><span className="kicker">n8n</span><h2>20 אוטומציות שמריצות את העסק</h2><p>כל workflow מתחיל בפתק שמסביר מה הוא עושה, וכולם מחוברים למטפל שגיאות אחד.</p></div>
         <div className="wf-grid">
           {WORKFLOWS.map(([n, t, trig, d]) => (
             <article key={n} className="wf"><span className="wf-n">WF{n}</span><h4>{t}</h4><p>{d}</p><span className="wf-trig"><Icon name="zap" size={13} /> {trig}</span></article>
